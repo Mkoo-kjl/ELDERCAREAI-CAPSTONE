@@ -33,3 +33,18 @@ test('a late callback for an old popup cannot pause the next reminder sound',asy
   expect(second.pause).not.toHaveBeenCalled();
   expect(second.play).toHaveBeenCalledTimes(1);
 });
+
+test('urgent sounds repeat past the end of the clip until explicitly stopped',async()=>{
+  const player={seekTo:jest.fn().mockResolvedValue(undefined),play:jest.fn(),pause:jest.fn(),loop:false};
+  const stop=playCareNoticeSound(player,{repeat:true});await Promise.resolve();
+  expect(player.loop).toBe(true);expect(player.play).toHaveBeenCalledTimes(1);
+  stop();
+  expect(player.pause).toHaveBeenCalledTimes(1);expect(player.loop).toBe(false);
+});
+
+test('a reminder using the same player does not inherit an urgent alert loop',async()=>{
+  const player={seekTo:jest.fn().mockResolvedValue(undefined),play:jest.fn(),pause:jest.fn(),loop:false};
+  playCareNoticeSound(player,{repeat:true});await Promise.resolve();
+  playCareNoticeSound(player);await Promise.resolve();
+  expect(player.loop).toBe(false);expect(player.play).toHaveBeenCalledTimes(2);
+});

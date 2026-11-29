@@ -30,7 +30,7 @@ export function WatchCareObserver(){
   const queue=useRef<NoticeQueue<{id:string;notice:CareNotice;isSos:boolean;linked:boolean}>|null>(null);
   const display=useCallback((notice:CareNotice,isSos:boolean,linked=false,done=()=>{})=>{
     const player=isSos?sosPlayer:notice.data?.care_kind==='medication'?medicationPlayer:notice.data?.care_kind==='appointment'?appointmentPlayer:vitalPlayer;
-    const stopSound=playCareNoticeSound(player);
+    const stopSound=playCareNoticeSound(player,{repeat:isSos||notice.data?.care_kind==='vital'});
     let finished=false;
     const finish=()=>{if(finished)return;finished=true;stopSound();done();};
     Vibration.vibrate(isSos?[0,500,180,500]:[0,250,180,250]);
@@ -100,9 +100,14 @@ export function WatchCareObserver(){
       else if(['vital','sos','medication','appointment'].includes(String(notification.request.content.data?.care_kind)))void load();
     });
     void load();const timer=setInterval(()=>{if(AppState.currentState==='active')void load();},5000);
-    const resume=AppState.addEventListener('change',state=>{if(state==='active')void load();else stopCareNoticeSound();});
-    const blur=AppState.addEventListener('blur',stopCareNoticeSound);
-    return()=>{active=false;clearInterval(timer);resume.remove();blur.remove();push.remove();void supabase.removeChannel(channel);};
+    const resume=AppState.addEventListener('change',state=>{
+      if(state==='active')void load();
+      // A native alert or temporary loss of window focus is not an acknowledgement.
+      // Only a real background transition stops playback here; popup actions and
+      // notification taps stop their own sound explicitly.
+      else if(state==='background')stopCareNoticeSound();
+    });
+    return()=>{active=false;clearInterval(timer);resume.remove();push.remove();void supabase.removeChannel(channel);};
   },[userId,patient,display]);
   return null;
 }

@@ -3,6 +3,7 @@ import {act,render} from '@testing-library/react-native';
 import {Alert,AppState,Vibration} from 'react-native';
 
 import {WatchCareObserver} from '@/src/components/WatchCareObserver';
+import {stopCareNoticeSound} from '@/src/lib/care-notice-sound';
 
 jest.mock('@/src/lib/watch-push',()=>({refreshCarePushRegistration:jest.fn().mockResolvedValue(false),isCarePushRegistered:jest.fn().mockResolvedValue(false)}));
 
@@ -10,7 +11,7 @@ let mockEvent:(value:any)=>void;
 
 let mockLocalEvent:(value:any)=>void;
 
-const mockAudio={seekTo:jest.fn().mockResolvedValue(undefined),play:jest.fn(),pause:jest.fn()};
+const mockAudio={seekTo:jest.fn().mockResolvedValue(undefined),play:jest.fn(),pause:jest.fn(),loop:false};
 
 jest.mock('expo-audio',()=>({useAudioPlayer:()=>mockAudio,setAudioModeAsync:jest.fn().mockResolvedValue(undefined)}));
 
@@ -37,7 +38,7 @@ const notice={id:'notification-1',title:'Watch SOS',body:'Assistance requested',
 
 beforeEach(()=>{notice.sent_at=new Date().toISOString();Object.defineProperty(AppState,'currentState',{value:'active',writable:true,configurable:true});jest.spyOn(Alert,'alert').mockImplementation(()=>{});jest.spyOn(Vibration,'vibrate').mockImplementation(()=>{});});
 
-afterEach(()=>jest.restoreAllMocks());
+afterEach(()=>{stopCareNoticeSound();jest.restoreAllMocks();});
 
 const local=(kind:'medication'|'appointment',id:string,date=Date.now())=>({date,request:{identifier:`${kind}:${id}`,content:{title:`${kind} reminder`,body:`Patient: ${id}`,data:{care_local_version:3,caregiver_id:'caregiver',elderly_id:'patient',care_kind:kind,entityId:id}}}});
 
@@ -90,12 +91,59 @@ test('relogin does not replay an old unread SOS and a server-claimed event stays
   expect(Alert.alert).not.toHaveBeenCalled();
 });
 
-test('opening the phone notification shade silences foreground reminder audio',async()=>{
+test.each(['sos','vital'])('%s popup focus changes do not cut off the alert sound',async(kind)=>{
+  const events=jest.spyOn(AppState,'addEventListener');
+  // Android can blur the Activity as soon as a native Alert dialog opens.
+  (Alert.alert as jest.Mock).mockImplementationOnce(()=>{
+    events.mock.calls.filter(([event])=>event==='blur').forEach(([,callback])=>(callback as ()=>void)());
+    events.mock.calls.filter(([event])=>event==='change').forEach(([,callback])=>callback('inactive'));
+  });
+  await render(<WatchCareObserver/>);
+  await act(async()=>{mockEvent({new:{...notice,id:`${kind}-focus`,sent_at:new Date().toISOString(),data:{care_kind:kind}}});});
+  expect(mockAudio.play).toHaveBeenCalledTimes(1);
+  expect(mockAudio.pause).not.toHaveBeenCalled();expect(mockAudio.loop).toBe(true);
+  await act(async()=>{(Alert.alert as jest.Mock).mock.calls[0][2][0].onPress();});
+  expect(mockAudio.pause).toHaveBeenCalledTimes(1);expect(mockAudio.loop).toBe(false);
+});
+
+test('a real background transition stops the foreground alert, while incidental blur does not',async()=>{
   const events=jest.spyOn(AppState,'addEventListener');
   await render(<WatchCareObserver/>);
-  await act(async()=>{mockLocalEvent(local('medication','sound-stop'));});
-  expect(mockAudio.play).toHaveBeenCalledTimes(1);
-  const blur=events.mock.calls.find(([event])=>event==='blur')![1] as ()=>void;
-  await act(async()=>blur());
+  await act(async()=>{mockEvent({new:{...notice,id:'background-stop',sent_at:new Date().toISOString(),data:{care_kind:'sos'}}});});
+  await act(async()=>{events.mock.calls.filter(([event])=>event==='blur').forEach(([,callback])=>(callback as ()=>void)());});
+  expect(mockAudio.pause).not.toHaveBeenCalled();
+  const change=events.mock.calls.find(([event])=>event==='change')![1];
+  await act(async()=>change('background'));
+  expect(mockAudio.pause).toHaveBeenCalledTimes(1);expect(mockAudio.loop).toBe(false);
+});
+
+test.each([
+  {kind:'sos',action:'View SOS'},
+  {kind:'vital',action:'View alert'},
+  {kind:'sos',action:'native close'},
+])('$action acknowledges a $kind sound exactly once',async({kind,action})=>{
+  await render(<WatchCareObserver/>);
+  await act(async()=>{mockEvent({new:{...notice,id:'acknowledge',sent_at:new Date().toISOString(),data:{care_kind:kind}}});});
+  const [, , buttons, options]=(Alert.alert as jest.Mock).mock.calls[0];
+  await act(async()=>{if(action==='native close')options.onDismiss();else buttons.find((button:{text:string})=>button.text===action).onPress();});
   expect(mockAudio.pause).toHaveBeenCalledTimes(1);
+  // Native onDismiss can follow a button callback; it must not stop audio twice.
+  await act(async()=>options.onDismiss());
+  expect(mockAudio.pause).toHaveBeenCalledTimes(1);expect(mockAudio.loop).toBe(false);
+});
+
+test('a medication queued behind SOS plays once instead of inheriting its repeating alarm',async()=>{
+  jest.useFakeTimers();
+  try{
+    await render(<WatchCareObserver/>);
+    await act(async()=>{
+      mockEvent({new:{...notice,id:'sos-before-medication',sent_at:new Date().toISOString()}});
+      mockLocalEvent(local('medication','after-sos'));
+    });
+    expect(Alert.alert).toHaveBeenCalledTimes(1);expect(mockAudio.loop).toBe(true);
+    await act(async()=>{(Alert.alert as jest.Mock).mock.calls[0][2][0].onPress();jest.advanceTimersByTime(250);});
+    expect(Alert.alert).toHaveBeenCalledTimes(2);expect(mockAudio.play).toHaveBeenCalledTimes(2);
+    expect((Alert.alert as jest.Mock).mock.calls[1][0]).toBe('medication reminder');
+    expect(mockAudio.loop).toBe(false);
+  }finally{jest.useRealTimers();}
 });
