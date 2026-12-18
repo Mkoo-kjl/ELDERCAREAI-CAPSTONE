@@ -1,3 +1,4 @@
+import {withPatientScope} from '@/src/components/PatientScreen';
 import {Ionicons} from '@expo/vector-icons';
 import {Redirect,Stack,router,useLocalSearchParams} from 'expo-router';
 import {useCallback,useEffect,useRef,useState} from 'react';
@@ -15,7 +16,8 @@ import {getTheme,palette} from '@/src/theme/colors';
 import {corners,space} from '@/src/theme/layout';
 import {typeScale} from '@/src/theme/typography';
 
-export default function AlertResponseScreen(){
+export default withPatientScope(AlertResponseScreen);
+function AlertResponseScreen() {
   const {id}=useLocalSearchParams<{id?:string}>();const {session}=useAuth();const {elderly}=useHealthData();
   const owner=`${session?.user.id}:${elderly?.elderly_id}:${id}`,identity=useRef(owner);identity.current=owner;
   const theme=getTheme(useColorScheme()==='dark'),insets=useSafeAreaInsets();

@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {Platform} from 'react-native';
+import {AppState,Platform} from 'react-native';
 import * as Notifications from 'expo-notifications';
 import {cancelCareNotifications,phoneAppointmentDelivery,scheduleAppointmentNotification,scheduleMedicationNotifications} from '@/src/lib/notifications';
 
@@ -10,14 +10,16 @@ jest.mock('@react-native-async-storage/async-storage',()=>({__esModule:true,defa
   setItem:jest.fn(async(key:string,value:string)=>{mockStore.set(key,value);}),
   removeItem:jest.fn(async(key:string)=>{mockStore.delete(key);}),
 }}));
-jest.mock('expo-notifications',()=>({
+jest.mock('expo-notifications',()=>{
+  const register:any=jest.fn((handler:unknown)=>{register.current=handler;});
+  return {
   AndroidImportance:{HIGH:4,MAX:5},SchedulableTriggerInputTypes:{DATE:'date',DAILY:'daily',WEEKLY:'weekly'},
-  setNotificationHandler:jest.fn(),setNotificationChannelAsync:jest.fn().mockResolvedValue(undefined),
+  setNotificationHandler:register,setNotificationChannelAsync:jest.fn().mockResolvedValue(undefined),
   getPermissionsAsync:jest.fn().mockResolvedValue({granted:true}),
   getAllScheduledNotificationsAsync:jest.fn(async()=>[...mockPending.values()]),
   scheduleNotificationAsync:jest.fn(async(request:any)=>{mockPending.set(request.identifier,request);return request.identifier;}),
   cancelScheduledNotificationAsync:jest.fn(async(id:string)=>{mockPending.delete(id);}),
-}));
+};});
 const due=new Date('2026-11-22T06:55:00Z');
 const clock=`${String(due.getHours()).padStart(2,'0')}:${String(due.getMinutes()).padStart(2,'0')}`;
 const medication={id:'same-id',caregiverId:'owner',elderlyId:'patient',medicationName:'Test prescription',frequency:'Daily',timesOfDay:[clock],elderlyName:'Patient'};
@@ -29,6 +31,18 @@ beforeEach(()=>{
   mockStore.clear();mockPending.clear();
 });
 afterEach(()=>{jest.useRealTimers();Object.defineProperty(Platform,'OS',{value:originalPlatform,configurable:true});});
+
+test('return notifications use foreground popup audio once and native sound when backgrounded',async()=>{
+  const handler=(Notifications.setNotificationHandler as jest.Mock&{current:any}).current;
+  const event={request:{content:{data:{care_notification_id:'notice-return',care_kind:'system',zone_direction:'inside',safe_zone_event_id:'event-return'}}}};
+  const previous=AppState.currentState;
+  try{
+    Object.defineProperty(AppState,'currentState',{value:'active',writable:true,configurable:true});
+    expect((await handler.handleNotification(event)).shouldPlaySound).toBe(false);
+    Object.defineProperty(AppState,'currentState',{value:'background',writable:true,configurable:true});
+    const result=await handler.handleNotification(event);expect(result.shouldPlaySound).toBe(true);expect(result.shouldShowBanner).toBe(true);
+  }finally{Object.defineProperty(AppState,'currentState',{value:previous,writable:true,configurable:true});}
+});
 
 test('same-time medication and appointment keep separate IDs, channels and phone delivery slots',async()=>{
   expect(await Promise.all([scheduleMedicationNotifications(medication,false),scheduleAppointmentNotification(appointment,false)])).toEqual([true,true]);

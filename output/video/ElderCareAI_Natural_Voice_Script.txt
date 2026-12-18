@@ -1,0 +1,30 @@
+ElderCareAI — Natural advertisement-style narration
+90 seconds; synthesized English voice
+
+00:00:00,350
+Caring for someone means noticing the little things. Their health. Their routine. Their safety.
+
+00:00:07,717
+Meet ElderCareAI. A Galaxy Watch and mobile app, bringing important care information together.
+
+00:00:15,617
+From heart rate to wrist skin temperature, see supported readings, and when they were taken.
+
+00:00:23,517
+Look back at recorded trends, with available sleep and oxygen history synchronized through Samsung Health.
+
+00:00:30,883
+Keep medicines, appointments, and notes in one place. Scan a prescription, then check and correct the draft before saving.
+
+00:00:42,083
+Follow location estimates, and set a safe zone. Exit alerts depend on incoming readings, accuracy, and connection.
+
+00:00:53,450
+And when help is needed? A tap on the watch sends an SOS request to the caregiver, with priority contacts close at hand.
+
+00:01:04,250
+Have a question? Ask Elle, your AI care assistant. Helpful context for caregiver review, while medical decisions stay with qualified professionals.
+
+00:01:16,083
+Monitoring. Reminders. Communication. Connected information, for more coordinated care. ElderCareAI. A capstone project by Team Spartan.
+

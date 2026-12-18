@@ -1,3 +1,4 @@
+import {withPatientScope} from '@/src/components/PatientScreen';
 import {WalkthroughTarget} from '@/src/providers/WalkthroughProvider';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, type Href } from 'expo-router';
@@ -95,7 +96,8 @@ function actionsForAssistantText(text: string): ChatAction[] {
   return actions.slice(0, 3);
 }
 
-export default function ChatbotScreen() {
+export default withPatientScope(ChatbotScreen);
+function ChatbotScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const theme = getTheme(useColorScheme() === 'dark');
@@ -130,6 +132,7 @@ export default function ChatbotScreen() {
       body: {
         message: content,
         sessionId: activeSessionId,
+        elderlyId:elderly?.elderly_id,
         clientNow: new Date().toISOString(),
         timeZone,
       },
@@ -145,7 +148,7 @@ export default function ChatbotScreen() {
       hasHealthData: data?.hasHealthData ?? Boolean(vital),
       evidence:data?.evidence??[],evidence_summary:data?.evidence_summary??null,
     };
-  }, [vital]);
+  }, [vital,elderly?.elderly_id]);
 
   const send = useCallback(async (preset?: string) => {
     const content = (preset ?? input).trim();
@@ -196,7 +199,7 @@ export default function ChatbotScreen() {
   return (
     <KeyboardAvoidingView style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={0}>
       <View style={[styles.header, { borderBottomColor: theme.border }]}>
-        <View style={styles.titleRow}><View style={[styles.headerAvatar, { backgroundColor: theme.card }]}><Image source={elleImages.happy} style={styles.headerMascot} resizeMode="cover" /></View><View><Text style={[styles.title, { color: theme.text }]}>Elle</Text><View style={styles.statusRow}><View style={styles.statusDot} /><Text style={[styles.status, { color: theme.subtitle }]}>Care assistant</Text></View></View></View>
+        <View style={styles.titleRow}><View style={[styles.headerAvatar, { backgroundColor: theme.card }]}><Image source={elleImages.happy} style={styles.headerMascot} resizeMode="cover" /></View><View style={{flex:1}}><Text style={[styles.title, { color: theme.text }]}>Elle</Text><View style={styles.statusRow}><View style={styles.statusDot} /><Text style={[styles.status, { color: theme.subtitle }]}>{elderly?`Care for ${elderly.full_name}`:'Care assistant'}</Text></View></View></View>
         <Pressable disabled={typing} accessibilityRole="button" accessibilityLabel="New chat" onPress={() => void newChat()} style={[styles.newButton, { backgroundColor: theme.card,opacity:typing?0.5:1 }]}><Ionicons name="add" size={17} color={palette.primaryDark} /><Text style={styles.newText}>New Chat</Text></Pressable>
       </View>
       <ScrollView ref={scrollRef} style={styles.messages} contentContainerStyle={styles.messageContent} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'} automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'} onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}>

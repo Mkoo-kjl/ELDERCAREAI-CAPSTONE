@@ -2,6 +2,7 @@ import {formatCareDateTime,parseCareTime,careZoneParts,medicationDayDoses} from 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { AppState, Linking, Platform } from 'react-native';
+import {isSafeZoneReturnNotice} from './safe-zone';
 const CHANNEL_ID = 'care-reminders';
 const MEDICATION_CHANNEL_ID = 'medication-reminders-v2';
 const APPOINTMENT_CHANNEL_ID = 'appointment-reminders-v2';
@@ -17,7 +18,7 @@ Notifications.setNotificationHandler({
   handleNotification: async (notification) => {
     const data=notification.request.content.data;
     const local=AppState.currentState==='active'&&data?.care_local_version===3&&['medication','appointment'].includes(String(data?.care_kind));
-    const remote=AppState.currentState==='active'&&Boolean(data?.care_notification_id)&&['vital','sos','medication','appointment'].includes(String(data?.care_kind));
+    const remote=AppState.currentState==='active'&&Boolean(data?.care_notification_id)&&(['vital','sos','medication','appointment'].includes(String(data?.care_kind))||isSafeZoneReturnNotice(data));
     return {
       // The foreground queue presents scoped local reminders in order, with audio.
       // Android still keeps every event in the notification list and presents

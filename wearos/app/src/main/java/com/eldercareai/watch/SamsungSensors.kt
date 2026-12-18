@@ -3,6 +3,7 @@ package com.eldercareai.watch
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import com.samsung.android.service.health.tracking.ConnectionListener
 import com.samsung.android.service.health.tracking.HealthTracker
 import com.samsung.android.service.health.tracking.HealthTrackerException
@@ -73,11 +74,16 @@ class SamsungSensors(
         }
     })
     private var lastHeart = 0L
-    private var lastSamsungHeart = 0L
+    private var lastSamsungHeartReceivedAt = 0L
+    private var lastHeartCallbackAt = 0L
+    private var lastAttachAt = 0L
+    private var lastConnectAttemptAt = 0L
     fun noteValidHeartContact(measured:Long) { lastHeart=maxOf(lastHeart,measured) }
     private val hrv = HrvWindow()
     fun start() {
         stop()
+        lastConnectAttemptAt = SystemClock.elapsedRealtime()
+        lastSamsungHeartReceivedAt = lastConnectAttemptAt
         val current = ++generation
         onStatus("sdk", "Connecting to Samsung Health Sensor Service…")
         onStatus("hrv_rmssd_ms", "Keep still; waiting for 30–60 seconds of valid beat intervals.")
@@ -103,6 +109,13 @@ class SamsungSensors(
         val connected = service ?: return
         val supported = connected.trackingCapability.supportHealthTrackerTypes
         val current = generation
+        // A registered SDK listener can go silent without reporting an error.
+        // Release the old registrations before replacing them, including after SpO2.
+        try { heart?.unsetEventListener() } catch (_: Exception) { }
+        try { skin?.unsetEventListener() } catch (_: Exception) { }
+        heart = null; skin = null
+        lastAttachAt = SystemClock.elapsedRealtime()
+        lastHeartCallbackAt = 0L
         if (HealthTrackerType.HEART_RATE_CONTINUOUS in supported) {
             heart = connected.getHealthTracker(HealthTrackerType.HEART_RATE_CONTINUOUS)
             heart?.setEventListener(events(current, "heart_rate_bpm", ::heartData))
@@ -135,7 +148,10 @@ class SamsungSensors(
     }
     private fun events(current: Int, metric: String, receive: (List<DataPoint>) -> Unit) = object : HealthTracker.TrackerEventListener {
         override fun onDataReceived(points: List<DataPoint>) { handler.post {
-            if (current == generation) try { receive(points) } catch (e: Exception) { onStatus(metric, "Sensor data could not be read: ${e.message}") }
+            if (current == generation) try {
+                if (metric == "heart_rate_bpm" && points.isNotEmpty()) lastHeartCallbackAt = SystemClock.elapsedRealtime()
+                receive(points)
+            } catch (e: Exception) { onStatus(metric, "Sensor data could not be read: ${e.message}") }
         } }
         override fun onFlushCompleted() = Unit
         override fun onError(error: HealthTracker.TrackerError) { handler.post {
@@ -151,7 +167,11 @@ class SamsungSensors(
             val quality = point.getValue(ValueKey.HeartRateSet.HEART_RATE_STATUS)
             if (quality == 1) {
                 val value = point.getValue(ValueKey.HeartRateSet.HEART_RATE)
-                if (value in 1..350) { lastHeart = maxOf(lastHeart, point.timestamp); lastSamsungHeart=maxOf(lastSamsungHeart,point.timestamp); onSample("heart_rate_bpm", value.toDouble(), point.timestamp) }
+                if (value in 1..350) {
+                    lastHeart = maxOf(lastHeart, point.timestamp)
+                    if (HeartStreamPolicy.isFresh(point.timestamp, System.currentTimeMillis())) lastSamsungHeartReceivedAt = SystemClock.elapsedRealtime()
+                    onSample("heart_rate_bpm", value.toDouble(), point.timestamp)
+                }
             } else {
                 onStatus("heart_rate_bpm", "Waiting for stable wrist contact (Samsung status $quality).")
             }
@@ -184,10 +204,19 @@ class SamsungSensors(
     }
     fun flush() {
         try { heart?.flush(); skin?.flush() } catch (e: Exception) { onStatus("sdk", "Sensor flush: ${e.message}") }
-        if(connectionReady && !oxygen.active && System.currentTimeMillis()-lastSamsungHeart>10_000) onHeartUnavailable()
+        if (oxygen.active) return
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastSamsungHeartReceivedAt > 10_000) onHeartUnavailable()
+        if (!connectionReady && now - lastConnectAttemptAt >= 30_000) {
+            start()
+        } else if (connectionReady && heart != null && HeartStreamPolicy.recoveryNeeded(now, lastAttachAt, lastHeartCallbackAt)) {
+            onStatus("sdk", "Reconnecting a silent Samsung heart-rate stream…")
+            try { attachContinuous() } catch (e: Exception) { failed(e.message ?: "Unable to reconnect heart-rate tracker.") }
+        }
     }
     fun stop() {
-        generation++; connectionReady = false; oxygen.cancel(); hrv.reset(); lastHeart = 0; lastSamsungHeart=0
+        generation++; connectionReady = false; oxygen.cancel(); hrv.reset(); lastHeart = 0
+        lastSamsungHeartReceivedAt = 0; lastHeartCallbackAt = 0; lastAttachAt = 0
         try { heart?.unsetEventListener() } catch (_: Exception) { }
         try { skin?.unsetEventListener() } catch (_: Exception) { }
         heart = null; skin = null

@@ -1,3 +1,4 @@
+import {withPatientScope} from '@/src/components/PatientScreen';
 import {useWalkthroughAnchor} from '@/src/providers/WalkthroughProvider';
 import {AutomaticVitalAlerts} from '@/src/components/AutomaticVitalAlerts';
 import {RelatedMedications} from '@/src/components/RelatedMedications';
@@ -28,7 +29,8 @@ type HealthAlert = { id: string; alert_type?:string; severity: string; title: st
 type Notification = { id: string; title: string; body: string; is_read: boolean; sent_at: string; delivery_status: string;alert_id?:string;data?:{watch_sos_id?:string;emergency_event_id?:string} };
 type Emergency = { id: string; event_type: string; severity: string; description: string | null; is_resolved: boolean; triggered_at: string };
 
-export default function AlertsScreen() {
+export default withPatientScope(AlertsScreen);
+function AlertsScreen() {
   const sosAnchor=useWalkthroughAnchor('alerts-sos');
   const params = useLocalSearchParams<{ tab?: string }>();
   const insets = useSafeAreaInsets();
@@ -150,7 +152,7 @@ export default function AlertsScreen() {
 
   return <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top }]}> 
     <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 90 }}>
-      <View style={styles.header}><Text style={[styles.title, { color: theme.text }]}>Alerts</Text><Text style={[styles.subtitle, { color: theme.subtitle }]}>Updates and emergency history</Text></View>
+      <View style={styles.header}><Text style={[styles.title, { color: theme.text }]}>Alerts</Text><Text style={[styles.subtitle, { color: theme.subtitle }]}>Updates and emergency history</Text>{elderly?<Text style={[styles.subtitle,{color:palette.primaryDark}]}>Records for {elderly.full_name} · Alerts from all patients can notify you.</Text>:null}</View>
       <AutomaticVitalAlerts/>
       <View style={styles.sosArea}><Animated.View style={{ transform: [{ scale }] }}><Pressable ref={sosAnchor} collapsable={false} disabled={loadingSos} accessibilityRole="button" accessibilityLabel="SOS · call main emergency contact" onPress={()=>void triggerSos()}><LinearGradient colors={[palette.error, '#DC2626']} style={styles.sos}><Ionicons name="call" size={39} color="#FFFFFF" /><Text style={styles.sosText}>SOS</Text></LinearGradient></Pressable></Animated.View><Text style={[styles.sosHelp, { color: theme.subtitle }]}>Call your main SOS contact: {contacts.find(contact=>contact.role===(elderly?.primary_emergency_role??'caregiver'))?.name||'Set up in Settings'}</Text><View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:10}}>{emergencyRoles.map(([role,label])=><Pressable key={role} accessibilityRole="button" onPress={()=>void callContact(role)} style={{padding:14,minHeight:48,borderRadius:12,backgroundColor:palette.error}}><Text style={{color:'white'}}>SOS · Call {label}</Text></Pressable>)}</View><Pressable accessibilityRole="button" onPress={()=>router.push('/profile')} style={styles.secondary}><Text style={styles.secondaryText}>Set up emergency contacts</Text></Pressable><Pressable accessibilityRole="button" style={styles.secondary} onPress={()=>{if(session)void registerCarePush(session.user.id).then(()=>Alert.alert('Background notifications enabled','This phone is registered for watch SOS, vital alerts, medication reminders and appointment reminders when ElderCareAI is closed. Delivery needs internet and allowed notifications.')).catch(error=>Alert.alert('Background notifications setup',error.message));}}><Text style={styles.secondaryText}>Enable background notifications</Text></Pressable><Text style={[styles.sosHelp,{color:theme.subtitle}]}>Enable once on each caregiver phone. Background delivery needs the Firebase-enabled APK, notification permission and internet access.</Text></View>
       <View style={styles.tabs}>{(['Alerts', 'Notifications', 'Emergency'] as ViewTab[]).map((item) => <Pressable key={item} onPress={() => setTab(item)} style={[styles.tab, { backgroundColor: tab === item ? palette.aquaSurface : theme.cardElevated, borderColor: tab === item ? palette.aquaSurface : theme.border }]}><Text style={[styles.tabText, { color: tab === item ? palette.text : theme.subtitle }]}>{item}</Text>{item === 'Notifications' && notifications.some((n) => !n.is_read) ? <View style={styles.unreadDot} /> : null}</Pressable>)}</View>

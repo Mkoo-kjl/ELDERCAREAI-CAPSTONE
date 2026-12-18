@@ -1,3 +1,4 @@
+import {withPatientScope} from '@/src/components/PatientScreen';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {ScrollView,StyleSheet,View,useColorScheme} from 'react-native';
 import {Redirect,Stack,useLocalSearchParams} from 'expo-router';
@@ -13,7 +14,8 @@ import {getTheme,palette} from '@/src/theme/colors';
 import {typeScale} from '@/src/theme/typography';
 
 type SavedReading=VitalLog&{is_superseded?:boolean;created_at?:string};
-export default function VitalEvidenceScreen(){
+export default withPatientScope(VitalEvidenceScreen);
+function VitalEvidenceScreen() {
   const {id,metric}=useLocalSearchParams<{id?:string;metric?:string}>();const {session}=useAuth();const {elderly}=useHealthData();
   const theme=getTheme(useColorScheme()==='dark'),insets=useSafeAreaInsets();
   const owner=`${session?.user.id}:${elderly?.elderly_id}:${id}`;const current=useRef(owner);current.current=owner;

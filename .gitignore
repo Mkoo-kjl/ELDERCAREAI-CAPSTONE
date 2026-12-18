@@ -54,3 +54,15 @@ tmp/diagram-npm-cache/
 
 # Large local manuscript (exceeds GitHub's regular file-size limit)
 /output/documents/MAIN MANU.docx
+
+# Generated installers and large manuscript exports remain local.
+/output/apk/
+/output/documents/*.docx
+
+# Unrelated generated project exports.
+/output/arduino-air-monitor/
+/output/group-wan-android/
+/output/GROUP-WAN-React-Native-Source.zip
+
+# Keep the submission ZIP, but not an extracted duplicate of the project.
+/output/submission/*/

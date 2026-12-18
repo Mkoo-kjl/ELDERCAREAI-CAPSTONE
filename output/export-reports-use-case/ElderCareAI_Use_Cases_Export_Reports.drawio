@@ -1,0 +1,216 @@
+<mxfile host="app.diagrams.net" pages="2">
+  <diagram id="system-use-cases" name="System Use Cases">
+    <mxGraphModel dx="895" dy="495" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="868" pageHeight="1080" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="boundary" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;rounded=0;fillColor=#FFFFFF;connectable=0;" value="" vertex="1">
+          <mxGeometry height="1050" width="428" x="220" y="15" as="geometry" />
+        </mxCell>
+        <mxCell id="system-name" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=20;fontStyle=1;" value="ElderCareAI" vertex="1">
+          <mxGeometry height="33" width="408" x="230" y="22" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-1" edge="1" parent="1" source="caregiver" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=1;exitY=0.43;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;" target="caregiver-auth" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-2" edge="1" parent="1" source="caregiver" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=1;exitY=0.43;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;" target="onboard" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-3" edge="1" parent="1" source="caregiver" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=1;exitY=0.43;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;" target="dashboard" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-4" edge="1" parent="1" source="caregiver" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=1;exitY=0.43;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;" target="insights" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-5" edge="1" parent="1" source="caregiver" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=1;exitY=0.43;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;" target="trends" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-6" edge="1" parent="1" source="caregiver" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=1;exitY=0.43;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;" target="alerts" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-7" edge="1" parent="1" source="caregiver" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=1;exitY=0.43;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;" target="sos" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-8" edge="1" parent="1" source="caregiver" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=1;exitY=0.43;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;" target="elle" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-9" edge="1" parent="1" source="caregiver" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=1;exitY=0.43;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;" target="profiles" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-10" edge="1" parent="1" source="caregiver" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=1;exitY=0.43;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;" target="health-records" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-11" edge="1" parent="1" source="caregiver" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=1;exitY=0.43;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;" target="care-plans" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-12" edge="1" parent="1" source="caregiver" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=1;exitY=0.43;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;" target="settings" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-13" edge="1" parent="1" source="caregiver" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=1;exitY=0.43;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;" target="location" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-14" edge="1" parent="1" source="caregiver" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=1;exitY=0.43;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;" target="export-reports" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-15" edge="1" parent="1" source="caregiver" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=1;exitY=0.43;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;" target="vitals" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-16" edge="1" parent="1" source="older-adult" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=1;exitY=0.43;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;" target="onboard" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-17" edge="1" parent="1" source="older-adult" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=1;exitY=0.43;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;" target="sos" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-18" edge="1" parent="1" source="older-adult" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=1;exitY=0.43;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;" target="wear-watch" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-19" edge="1" parent="1" source="older-adult" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=1;exitY=0.43;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;" target="vitals" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-20" edge="1" parent="1" source="admin" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=0;exitY=0.43;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;" target="export-reports" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-21" edge="1" parent="1" source="admin" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=0;exitY=0.43;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;" target="admin-auth" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-22" edge="1" parent="1" source="admin" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=0;exitY=0.43;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;" target="admin-recovery" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-23" edge="1" parent="1" source="admin" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=0;exitY=0.43;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;" target="overview" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-24" edge="1" parent="1" source="admin" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=0;exitY=0.43;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;" target="accounts" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-25" edge="1" parent="1" source="admin" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=0;exitY=0.43;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;" target="monitor" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-26" edge="1" parent="1" source="admin" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=0;exitY=0.43;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;" target="emergencies" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-27" edge="1" parent="1" source="admin" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=0;exitY=0.43;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;" target="security" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="caregiver-auth" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;ellipse;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontSize=16;" value="Authenticate Caregiver" vertex="1">
+          <mxGeometry height="37" width="254" x="307" y="75" as="geometry" />
+        </mxCell>
+        <mxCell id="onboard" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;ellipse;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontSize=16;" value="Complete Onboarding" vertex="1">
+          <mxGeometry height="37" width="254" x="307" y="118" as="geometry" />
+        </mxCell>
+        <mxCell id="dashboard" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;ellipse;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontSize=16;" value="View Dashboard" vertex="1">
+          <mxGeometry height="37" width="254" x="307" y="161" as="geometry" />
+        </mxCell>
+        <mxCell id="insights" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;ellipse;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontSize=16;" value="Review Health Insights" vertex="1">
+          <mxGeometry height="37" width="254" x="307" y="204" as="geometry" />
+        </mxCell>
+        <mxCell id="trends" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;ellipse;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontSize=16;" value="Analyze Health Trends" vertex="1">
+          <mxGeometry height="37" width="254" x="307" y="247" as="geometry" />
+        </mxCell>
+        <mxCell id="alerts" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;ellipse;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontSize=16;" value="Review Health Alerts" vertex="1">
+          <mxGeometry height="37" width="254" x="307" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="sos" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;ellipse;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontSize=16;" value="Activate SOS Emergency" vertex="1">
+          <mxGeometry height="37" width="254" x="307" y="333" as="geometry" />
+        </mxCell>
+        <mxCell id="elle" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;ellipse;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontSize=16;" value="Consult Elle" vertex="1">
+          <mxGeometry height="37" width="254" x="307" y="376" as="geometry" />
+        </mxCell>
+        <mxCell id="profiles" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;ellipse;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontSize=16;" value="Manage User Profiles" vertex="1">
+          <mxGeometry height="37" width="254" x="307" y="419" as="geometry" />
+        </mxCell>
+        <mxCell id="health-records" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;ellipse;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontSize=16;" value="Manage Health Records" vertex="1">
+          <mxGeometry height="37" width="254" x="307" y="462" as="geometry" />
+        </mxCell>
+        <mxCell id="care-plans" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;ellipse;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontSize=16;" value="Manage Care Plans" vertex="1">
+          <mxGeometry height="37" width="254" x="307" y="505" as="geometry" />
+        </mxCell>
+        <mxCell id="settings" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;ellipse;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontSize=16;" value="Configure App Settings" vertex="1">
+          <mxGeometry height="37" width="254" x="307" y="548" as="geometry" />
+        </mxCell>
+        <mxCell id="location" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;ellipse;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontSize=16;" value="View Watch Location" vertex="1">
+          <mxGeometry height="37" width="254" x="307" y="591" as="geometry" />
+        </mxCell>
+        <mxCell id="export-reports" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;ellipse;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontSize=16;fontStyle=0;" value="Export Reports" vertex="1">
+          <mxGeometry height="37" width="254" x="307" y="634" as="geometry" />
+        </mxCell>
+        <mxCell id="admin-auth" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;ellipse;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontSize=16;" value="Authenticate Admin" vertex="1">
+          <mxGeometry height="37" width="254" x="307" y="677" as="geometry" />
+        </mxCell>
+        <mxCell id="admin-recovery" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;ellipse;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontSize=16;" value="Recover Admin Password" vertex="1">
+          <mxGeometry height="37" width="254" x="307" y="720" as="geometry" />
+        </mxCell>
+        <mxCell id="overview" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;ellipse;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontSize=16;" value="View System Overview" vertex="1">
+          <mxGeometry height="37" width="254" x="307" y="763" as="geometry" />
+        </mxCell>
+        <mxCell id="accounts" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;ellipse;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontSize=16;" value="Manage Accounts" vertex="1">
+          <mxGeometry height="37" width="254" x="307" y="806" as="geometry" />
+        </mxCell>
+        <mxCell id="monitor" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;ellipse;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontSize=16;" value="Monitor System Data" vertex="1">
+          <mxGeometry height="37" width="254" x="307" y="849" as="geometry" />
+        </mxCell>
+        <mxCell id="emergencies" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;ellipse;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontSize=16;" value="Review Emergency Records" vertex="1">
+          <mxGeometry height="37" width="254" x="307" y="892" as="geometry" />
+        </mxCell>
+        <mxCell id="security" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;ellipse;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontSize=16;" value="Manage System Security" vertex="1">
+          <mxGeometry height="37" width="254" x="307" y="935" as="geometry" />
+        </mxCell>
+        <mxCell id="wear-watch" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;ellipse;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontSize=16;" value="Wear Smartwatch" vertex="1">
+          <mxGeometry height="37" width="254" x="307" y="978" as="geometry" />
+        </mxCell>
+        <mxCell id="vitals" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;ellipse;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontSize=16;" value="View Vitals" vertex="1">
+          <mxGeometry height="37" width="254" x="307" y="1021" as="geometry" />
+        </mxCell>
+        <mxCell id="caregiver" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;align=center;spacingTop=3;overflow=visible;labelWidth=118;fontSize=17;fillColor=#FFFFFF;" value="Caregiver" vertex="1">
+          <mxGeometry height="78" width="56" x="50" y="289" as="geometry" />
+        </mxCell>
+        <mxCell id="older-adult" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;align=center;spacingTop=3;overflow=visible;labelWidth=118;fontSize=17;fillColor=#FFFFFF;" value="Elderly Person" vertex="1">
+          <mxGeometry height="78" width="56" x="50" y="695" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;align=center;spacingTop=3;overflow=visible;labelWidth=118;fontSize=17;fillColor=#FFFFFF;" value="Admin" vertex="1">
+          <mxGeometry height="78" width="56" x="739" y="501" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="export-reports" name="Export Reports Model">
+    <mxGraphModel dx="760" dy="231" grid="0" guides="1" tooltips="1" connect="1" page="1" pageScale="1" pageWidth="760" pageHeight="231">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="boundary" parent="1" vertex="1" value="" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;rounded=0;fillColor=#FFFFFF;connectable=0;">
+          <mxGeometry x="112" y="9" width="536" height="209" as="geometry" />
+        </mxCell>
+        <mxCell id="system-name" parent="1" vertex="1" value="ElderCareAI" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=20;fontStyle=1;">
+          <mxGeometry x="122" y="16" width="516" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-1" parent="1" edge="1" source="caregiver" target="export-reports" value="" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=1;exitY=0.43;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-2" parent="1" edge="1" source="admin" target="export-reports" value="" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=0;exitY=0.43;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;endArrow=none;startArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-3" parent="1" edge="1" source="export-reports" target="select-report" value="«include»" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=0.2;exitY=0.9;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;dashed=1;endArrow=open;endFill=0;fontSize=14;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-4" parent="1" edge="1" source="export-reports" target="load-records" value="«include»" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;exitX=0.8;exitY=0.9;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;dashed=1;endArrow=open;endFill=0;fontSize=14;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="export-reports" parent="1" vertex="1" value="Export Reports" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;ellipse;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontSize=18;fontStyle=1;">
+          <mxGeometry x="291" y="62" width="178" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="select-report" parent="1" vertex="1" value="Select Report" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;ellipse;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontSize=16;">
+          <mxGeometry x="150" y="151" width="174" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="load-records" parent="1" vertex="1" value="Load Matching Records" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;ellipse;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontSize=16;">
+          <mxGeometry x="431" y="151" width="185" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="caregiver" parent="1" vertex="1" value="Caregiver" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;align=center;spacingTop=3;overflow=visible;labelWidth=118;fontSize=17;fillColor=#FFFFFF;">
+          <mxGeometry x="24" y="53" width="57" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" parent="1" vertex="1" value="Admin" style="html=0;whiteSpace=wrap;fontFamily=Times New Roman;strokeColor=#171717;fontColor=#171717;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;align=center;spacingTop=3;overflow=visible;labelWidth=118;fontSize=17;fillColor=#FFFFFF;">
+          <mxGeometry x="679" y="53" width="57" height="74" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

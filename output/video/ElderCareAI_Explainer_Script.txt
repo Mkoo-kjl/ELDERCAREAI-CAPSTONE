@@ -1,0 +1,26 @@
+000.0s — Care begins with awareness.
+Caring for an older adult means keeping up with health readings, medicines, appointments, and daily safety.
+
+007.4s — ElderCareAI
+Meet ElderCareAI, an AI-driven Internet of Things system that connects a Galaxy Watch with a caregiver's mobile app.
+
+015.3s — See the reading. Know its time.
+Supported watch readings, including heart rate and wrist skin temperature, reach the app with their measurement times.
+
+023.2s — A clearer view of recorded data.
+Caregivers can review recorded trends and available sleep and oxygen history synchronized through Samsung Health.
+
+030.5s — Keep daily care in one place.
+Medication reminders, appointments, and notes bring daily care tasks together. Caregivers can also review and correct an extracted prescription draft before saving.
+
+041.7s — Follow movement. Review zone alerts.
+Location estimates and caregiver-defined safe zones help follow movement. Estimated exit alerts depend on incoming readings, location accuracy, and connectivity.
+
+053.1s — A request for help, sent to a caregiver.
+When help is needed, the older adult can send an SOS request from the watch to the linked caregiver. The app keeps alerts and priority contacts within reach.
+
+063.9s — Ask Elle. Review with context.
+Elle, the AI care assistant, answers questions using available patient information. Its guidance supports caregiver review and does not replace professional medical judgment.
+
+075.7s — Connected information. Coordinated care.
+ElderCareAI brings monitoring, reminders, and communication into one place, supporting more informed and coordinated care. A capstone project by Team Spartan.

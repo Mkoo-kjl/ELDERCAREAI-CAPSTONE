@@ -8,6 +8,7 @@ let mockHistory: VitalLog[] = [];
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('@/src/hooks/useMinuteClock', () => ({ useMinuteClock: jest.fn() }));
 jest.mock('@/src/components/VitalDetailModal', () => ({ VitalDetailModal: () => null }));
+jest.mock('@/src/providers/PatientProvider', () => ({ usePatientRoster: () => null }));
 jest.mock('@/src/providers/HealthDataProvider', () => ({ useHealthData: () => ({
   vital: mockHistory[0] ?? null, history: mockHistory, sleepSessions: [], refreshing: false, refresh: jest.fn(),
 }) }));

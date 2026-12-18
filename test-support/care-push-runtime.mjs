@@ -11,6 +11,14 @@ assert.equal(new Set(messages.map(message=>message.collapseId)).size,8);
 assert.ok(messages.every(message=>message.priority==='high'&&message.sound.endsWith('.wav')));
 assert.equal(carePushPayload({notification_id:'medication-a',kind:'medication',channel_version:2}).tag,messages[0].tag);
 assert.equal(carePushPayload({notification_id:'old',kind:'medication',channel_version:1}).sound,'default');
+const patientMessages=['patient-evelyn','patient-rene'].flatMap(elderly_id=>['vital','sos'].map(kind=>
+  carePushPayload({notification_id:`${elderly_id}:${kind}`,token:'fixture',title:`${elderly_id} alert`,body:'Fixture',kind,channel_version:2,data:{elderly_id,device_id:`watch:${elderly_id}`,url:kind==='vital'?'/location':'/alerts?tab=Emergency'}})));
+assert.equal(new Set(patientMessages.map(message=>message.tag)).size,4);
+assert.ok(patientMessages.every(message=>message.data.device_id===`watch:${message.data.elderly_id}`&&message.priority==='high'));
+assert.equal(patientMessages[0].data.elderly_id,'patient-evelyn');assert.equal(patientMessages[2].data.elderly_id,'patient-rene');
+const returned=carePushPayload({notification_id:'rene:return',token:'fixture',title:'Lola Rene · Back inside safe zone: Home',body:'Lola Rene is back inside Home safe zone.',kind:'system',channel_version:2,data:{elderly_id:'patient-rene',device_id:'watch-rene',zone_direction:'inside',safe_zone_event_id:'return-event',url:'/location'}});
+assert.equal(returned.channelId,'care-reminders');assert.equal(returned.priority,'high');assert.equal(returned.sound,'default');
+assert.equal(returned.data.elderly_id,'patient-rene');assert.equal(returned.data.zone_direction,'inside');assert.equal(returned.data.url,'/location');
 console.log('PASS push payload: simultaneous events keep distinct tags/collapse IDs; retries retain identity; medication/appointment/vital/SOS sounds and old-channel compatibility preserved');
 const jobs=[
   {id:'visit',notification_id:'visit',token:'phone-a',kind:'appointment'},

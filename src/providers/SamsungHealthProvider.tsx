@@ -2,7 +2,7 @@ import {createContext,useCallback,useContext,useEffect,useRef,useState,type Prop
 import {Alert,AppState,Modal,Pressable,ScrollView,StyleSheet,View,useColorScheme} from 'react-native';
 import {AppText as Text} from '@/src/components/AppText';
 import NativeSamsungHealth,{type SamsungHealthSource} from '@/modules/samsung-health';
-import {connectSamsungHealth,disconnectSamsungHealth,restoreSamsungHealthLink,syncSamsungHealth} from '@/src/lib/samsung-health-sync';
+import {connectSamsungHealth,disconnectSamsungHealth,restoreSamsungHealthLink,syncSamsungHealth,syncAllSamsungHealth} from '@/src/lib/samsung-health-sync';
 import {useAuth} from '@/src/providers/AuthProvider';
 import {useHealthData} from '@/src/providers/HealthDataProvider';
 import {getTheme,palette} from '@/src/theme/colors';
@@ -17,6 +17,13 @@ export function SamsungHealthProvider({children}:PropsWithChildren){
   const [connected,setConnected]=useState(false),[busy,setBusy]=useState(false),[status,setStatus]=useState('Not connected');
   const [sources,setSources]=useState<SamsungHealthSource[]>([]);
   const permissions=useRef({sleep:false,oxygen:false});const syncing=useRef<string|null>(null);
+  useEffect(()=>{
+    if(!userId||!NativeSamsungHealth)return;
+    const importLinked=()=>{void syncAllSamsungHealth().catch(()=>undefined);};
+    importLinked();const timer=setInterval(()=>{if(AppState.currentState==='active')importLinked();},60_000);
+    const resume=AppState.addEventListener('change',state=>{if(state==='active')importLinked();});
+    return()=>{clearInterval(timer);resume.remove();};
+  },[userId]);
   useEffect(()=>{identity.current=`${userId}:${patient}`;return()=>{identity.current='';};},[userId,patient]);
   const sync=useCallback(async()=>{
     if(!userId||!patient||!NativeSamsungHealth)return;

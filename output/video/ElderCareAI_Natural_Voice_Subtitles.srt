@@ -1,0 +1,42 @@
+1
+00:00:00,350 --> 00:00:05,823
+Caring for someone means noticing the little things. Their health. Their routine. Their safety.
+
+2
+00:00:07,717 --> 00:00:13,779
+Meet ElderCareAI. A Galaxy Watch and mobile app, bringing important care information together.
+
+3
+00:00:15,617 --> 00:00:20,494
+From heart rate to wrist skin temperature, see supported readings, and when they were taken.
+
+4
+00:00:23,517 --> 00:00:29,880
+Look back at recorded trends, with available sleep and oxygen history synchronized through
+Samsung Health.
+
+5
+00:00:30,883 --> 00:00:38,407
+Keep medicines, appointments, and notes in one place. Scan a prescription, then check and correct
+the draft before saving.
+
+6
+00:00:42,083 --> 00:00:49,753
+Follow location estimates, and set a safe zone. Exit alerts depend on incoming readings, accuracy,
+and connection.
+
+7
+00:00:53,450 --> 00:01:01,251
+And when help is needed? A tap on the watch sends an SOS request to the caregiver, with priority
+contacts close at hand.
+
+8
+00:01:04,250 --> 00:01:13,522
+Have a question? Ask Elle, your AI care assistant. Helpful context for caregiver review, while medical
+decisions stay with qualified professionals.
+
+9
+00:01:16,083 --> 00:01:26,077
+Monitoring. Reminders. Communication. Connected information, for more coordinated care.
+ElderCareAI. A capstone project by Team Spartan.
+

@@ -64,12 +64,18 @@ Deno.serve(async (request) => {
     const { data: access, error: accessError } = await admin.from('user_access').select('role, status').eq('user_id', user.user.id).maybeSingle();
     if (accessError) throw accessError;
     if (access?.role !== 'caregiver' || access.status !== 'active') return json({ error: 'An active caregiver session is required.' }, 403);
-    const { data: patient, error: patientError } = await admin.from('elderly_profiles').select('elderly_id')
-      .eq('caregiver_id', user.user.id).order('created_at').limit(1).maybeSingle();
+    if(body.elderly_id!==undefined&&(typeof body.elderly_id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.elderly_id)))return json({error:'Choose a valid patient.'},400);
+    let patientQuery=admin.from('elderly_profiles').select('elderly_id').eq('caregiver_id',user.user.id);
+    if(body.elderly_id)patientQuery=patientQuery.eq('elderly_id',body.elderly_id);
+    const { data: patients, error: patientError } = await patientQuery.order('created_at').limit(2);
     if (patientError) throw patientError;
+    if((patients?.length??0)>1)return json({error:'Choose the patient before connecting a watch or importing Health history.'},400);
+    const patient=patients?.[0];
     if (!patient) return json({ error: 'Create the older-adult profile first.' }, 400);
     if(body.action==='link_samsung_health'){
       if(typeof body.source_device_id!=='string'||!body.source_device_id||body.source_device_id.length>256)return json({error:'Choose the patient’s Samsung Health watch.'},400);
+      const {data:existingSource,error:sourceError}=await admin.from('samsung_health_links').select('elderly_id').eq('caregiver_id',user.user.id).eq('source_device_id',body.source_device_id).neq('elderly_id',patient.elderly_id).limit(1);
+      if(sourceError)throw sourceError;if(existingSource?.length)return json({error:'This Health history watch is already linked to another patient. Select a different source.'},409);
       const {error}=await admin.from('samsung_health_links').upsert({elderly_id:patient.elderly_id,caregiver_id:user.user.id,source_device_id:body.source_device_id,
         source_name:String(body.source_name??'Galaxy Watch').slice(0,200),linked_at:new Date().toISOString()});
       if(error)throw error;return json({linked:true});
@@ -100,7 +106,7 @@ Deno.serve(async (request) => {
       return json({accepted:true,inserted:data});
     }
     if (body.action === 'pair') {
-      const { error: deleteError } = await admin.from('galaxy_watch_pairings').delete().eq('caregiver_id', user.user.id);
+      const { error: deleteError } = await admin.from('galaxy_watch_pairings').delete().eq('caregiver_id', user.user.id).eq('elderly_id',patient.elderly_id);
       if (deleteError) throw deleteError;
       const code = (crypto.getRandomValues(new Uint32Array(1))[0] % 100_000_000).toString().padStart(8, '0');
       const expiresAt = new Date(Date.now() + 10 * 60_000).toISOString();
@@ -114,9 +120,11 @@ Deno.serve(async (request) => {
       if (error) throw error;
       const { error: stateError } = await admin.from('wearable_live_state').update({ monitoring: false, status_at: new Date().toISOString() }).eq('elderly_id', patient.elderly_id);
       if (stateError) throw stateError;
-      const { error: progressError } = await admin.from('onboarding_progress').update({ wearable_status: 'not_started', paired_device_count: 0, updated_at: new Date().toISOString() }).eq('user_id', user.user.id);
+      const {count,error:countError}=await admin.from('wearable_devices').select('id',{count:'exact',head:true}).eq('caregiver_id',user.user.id).is('revoked_at',null).gt('expires_at',new Date().toISOString());
+      if(countError)throw countError;
+      const { error: progressError } = await admin.from('onboarding_progress').update({ wearable_status: count?'connected':'not_started', paired_device_count: count??0, updated_at: new Date().toISOString() }).eq('user_id', user.user.id);
       if (progressError) throw progressError;
-      await admin.from('galaxy_watch_pairings').delete().eq('caregiver_id', user.user.id);
+      await admin.from('galaxy_watch_pairings').delete().eq('caregiver_id', user.user.id).eq('elderly_id',patient.elderly_id);
       return json({ disconnected: true });
     }
     return json({ error: 'Unknown watch action.' }, 400);

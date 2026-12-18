@@ -14,7 +14,7 @@ const mockAudio={seekTo:jest.fn().mockResolvedValue(undefined),play:jest.fn(),pa
 
 jest.mock('expo-audio',()=>({useAudioPlayer:()=>mockAudio,setAudioModeAsync:jest.fn().mockResolvedValue(undefined)}));
 
-jest.mock('expo-notifications',()=>({addNotificationReceivedListener:(callback:any)=>{mockLocalEvent=callback;return {remove:jest.fn()};}}));
+jest.mock('expo-notifications',()=>({addPushTokenListener:()=>({remove:jest.fn()}),addNotificationReceivedListener:(callback:any)=>{mockLocalEvent=callback;return {remove:jest.fn()};}}));
 
 jest.mock('expo-router',()=>({router:{push:jest.fn()}}));
 

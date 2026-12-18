@@ -1,3 +1,4 @@
+import {withPatientScope} from '@/src/components/PatientScreen';
 import {CareImage} from '@/src/components/CareImage';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -21,7 +22,8 @@ function sameOrBeforeToday(date: Date) {
   return Number.isFinite(date.getTime()) && new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() <= new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
 }
 
-export default function HealthRecordsScreen() {
+export default withPatientScope(HealthRecordsScreen);
+function HealthRecordsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const theme = getTheme(useColorScheme() === 'dark');

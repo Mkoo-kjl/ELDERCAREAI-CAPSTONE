@@ -1,10 +1,12 @@
 import {WalkthroughScrollView,useWalkthroughAnchor} from '@/src/providers/WalkthroughProvider';
 import {CareImage} from '@/src/components/CareImage';
+import {PatientSelector} from '@/src/components/PatientSelector';
+import {usePatientRoster} from '@/src/providers/PatientProvider';
 import {vitalStatus} from '@/src/lib/vital-status';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Linking, Modal, Pressable, RefreshControl, StyleSheet, useColorScheme, useWindowDimensions, View } from 'react-native';
 
 import { AppText as Text } from '@/src/components/AppText';
@@ -35,6 +37,8 @@ type MedicationPreview = { id: string; medication_name: string; dosage: string |
 type AppointmentPreview = { id: string; title: string; doctor_name: string | null; appointment_at: string; status: string | null };
 type NotePreview = { id: string; title: string | null; content: string; is_pinned: boolean; updated_at: string };
 type MedicationLogPreview = MedicationLogLike;
+type CarePreview={owner:string;doctor:DoctorContact|null;medications:MedicationPreview[];medicationLogs:MedicationLogPreview[];appointments:AppointmentPreview[];notes:NotePreview[]};
+const emptyCarePreview=(owner:string):CarePreview=>({owner,doctor:null,medications:[],medicationLogs:[],appointments:[],notes:[]});
 
 function appointmentLabel(value: string) {
   const date = new Date(value);
@@ -55,15 +59,17 @@ export default function DashboardScreen() {
   const caregiverId = session?.user.id;
   const patientAnchor=useWalkthroughAnchor('home-patient');
   const elderlyId = elderly?.elderly_id;
-  const connected = onboarding?.wearable_status === 'connected' && onboarding?.wearable_provider === 'galaxy_watch';
+  const roster=usePatientRoster();
+  const connected = roster?roster.watches.some(watch=>watch.elderly_id===elderlyId):onboarding?.wearable_status === 'connected' && onboarding?.wearable_provider === 'galaxy_watch';
   const [showPermission, setShowPermission] = useState(!connected);
-  const [selectedMetric, setSelectedMetric] = useState<VitalMetricKey | null>(null);
-  const [doctor, setDoctor] = useState<DoctorContact | null>(null);
+  const owner=`${caregiverId}:${elderlyId}`,activeOwner=useRef(owner),previewRequest=useRef(0);activeOwner.current=owner;
+  const [metricSelection,setMetricSelection]=useState<{owner:string;metric:VitalMetricKey|null}>({owner,metric:null});
+  useEffect(()=>setMetricSelection({owner,metric:null}),[owner]);
+  const selectedMetric=metricSelection.owner===owner?metricSelection.metric:null;
+  const setSelectedMetric=(metric:VitalMetricKey|null)=>setMetricSelection({owner,metric});
+  const [carePreview,setCarePreview]=useState<CarePreview>(()=>emptyCarePreview(owner));
+  const {doctor,medications,medicationLogs,appointments,notes}=carePreview.owner===owner?carePreview:emptyCarePreview(owner);
   const [caregiverName, setCaregiverName] = useState<string | null>(null);
-  const [medications, setMedications] = useState<MedicationPreview[]>([]);
-  const [medicationLogs, setMedicationLogs] = useState<MedicationLogPreview[]>([]);
-  const [appointments, setAppointments] = useState<AppointmentPreview[]>([]);
-  const [notes, setNotes] = useState<NotePreview[]>([]);
   const gpsPosition=watchMapPosition(galaxyWatch);
   const syncLocation = gpsPosition?{...gpsPosition,recorded_at:gpsPosition.measured_at}:null;
   const connectionHealthy = galaxyHeartRateFresh;
@@ -79,13 +85,10 @@ export default function DashboardScreen() {
   ].filter(Boolean);
 
   const loadCarePreview = useCallback(async () => {
+    const sequence=++previewRequest.current;
     if (!caregiverId || !elderlyId) {
-      setDoctor(null);
       setCaregiverName(null);
-      setMedications([]);
-      setMedicationLogs([]);
-      setAppointments([]);
-      setNotes([]);
+      setCarePreview(emptyCarePreview(owner));
       return;
     }
     const todayStart = startOfLocalDay().toISOString();
@@ -122,17 +125,15 @@ export default function DashboardScreen() {
         .limit(3),
       supabase.from('caregivers').select('full_name').eq('id', caregiverId).maybeSingle(),
     ]);
+    if(activeOwner.current!==owner||sequence!==previewRequest.current)return;
     if (!caregiverResult.error) setCaregiverName(caregiverResult.data?.full_name ?? null);
     if (doctorResult.error) console.warn('Unable to load doctor contact:', doctorResult.error.message);
-    else setDoctor((doctorResult.data as DoctorContact | null) ?? null);
     if (medicationResult.error) console.warn('Unable to load medications:', medicationResult.error.message);
-    else setMedications((medicationResult.data as MedicationPreview[]) ?? []);
     if (medicationLogResult.error) console.warn('Unable to load medication logs:', medicationLogResult.error.message);
-    else setMedicationLogs((medicationLogResult.data as MedicationLogPreview[]) ?? []);
     if (notesResult.error) console.warn('Unable to load notes:', notesResult.error.message);
-    else setNotes((notesResult.data as NotePreview[]) ?? []);
+    let visits:AppointmentPreview[]|null=null;
     if (appointmentResult.error) console.warn('Unable to load appointments:', appointmentResult.error.message);
-    else if (appointmentResult.data?.some((item) => item.status !== 'completed')) setAppointments((appointmentResult.data as AppointmentPreview[]).filter((item) => item.status !== 'completed'));
+    else if (appointmentResult.data?.some((item) => item.status !== 'completed')) visits=(appointmentResult.data as AppointmentPreview[]).filter((item) => item.status !== 'completed');
     else {
       const recent = await supabase.from('appointments')
         .select('id, title, doctor_name, appointment_at, status')
@@ -142,9 +143,14 @@ export default function DashboardScreen() {
         .order('appointment_at', { ascending: false })
         .limit(10);
       if (recent.error) console.warn('Unable to load recent appointment:', recent.error.message);
-      else setAppointments(((recent.data as AppointmentPreview[]) ?? []).filter((item) => item.status !== 'completed').slice(0, 1));
+      else visits=((recent.data as AppointmentPreview[]) ?? []).filter((item) => item.status !== 'completed').slice(0, 1);
     }
-  }, [caregiverId, elderlyId]);
+    if(activeOwner.current!==owner||sequence!==previewRequest.current)return;
+    setCarePreview(previous=>{
+      const retained=previous.owner===owner?previous:emptyCarePreview(owner);
+      return {owner,doctor:doctorResult.error?retained.doctor:(doctorResult.data as DoctorContact|null),medications:medicationResult.error?retained.medications:(medicationResult.data??[]) as MedicationPreview[],medicationLogs:medicationLogResult.error?retained.medicationLogs:(medicationLogResult.data??[]) as MedicationLogPreview[],notes:notesResult.error?retained.notes:(notesResult.data??[]) as NotePreview[],appointments:visits??retained.appointments};
+    });
+  }, [caregiverId, elderlyId,owner]);
   useCareRefresh(elderlyId,loadCarePreview);
 
   useFocusEffect(useCallback(() => {
@@ -212,7 +218,7 @@ export default function DashboardScreen() {
             </View>
           </View>
           <WeekStrip appointmentDates={appointments.map((item) => item.appointment_at)} />
-          <View ref={patientAnchor} collapsable={false} style={[styles.patientCard, { backgroundColor: isDark ? theme.cardElevated : palette.aquaSurface }]}>
+          {roster?<View ref={patientAnchor} collapsable={false}><PatientSelector patient={elderly} carousel/></View>:<View ref={patientAnchor} collapsable={false} style={[styles.patientCard, { backgroundColor: isDark ? theme.cardElevated : palette.aquaSurface }]}>
             {elderly?.photo_url ? <Image source={{ uri: elderly.photo_url }} resizeMode="cover" style={styles.profilePhoto} /> : (
               <View style={[styles.profilePhoto, styles.profilePhotoFallback, { backgroundColor: isDark ? theme.card : palette.mintSurface }]}><Ionicons name="person-outline" size={42} color={palette.primaryDark} /></View>
             )}
@@ -227,7 +233,7 @@ export default function DashboardScreen() {
               {elderly&&!elderly.full_name?.trim()?<Pressable accessibilityRole="button" onPress={()=>router.push('/setup/elderly?mode=edit')} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:palette.primaryDark}}>Add patient name</Text></Pressable>:null}
               <View style={styles.pills}>{pills.map((pill) => <View key={String(pill)} style={[styles.pill, { backgroundColor: isDark ? theme.card : theme.cardElevated }]}><Text style={[styles.pillText, { color: theme.text }]}>{pill}</Text></View>)}</View>
             </View>
-          </View>
+          </View>}
         </View>
 
         <View style={styles.content}>

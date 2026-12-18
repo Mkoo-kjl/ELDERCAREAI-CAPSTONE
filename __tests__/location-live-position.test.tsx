@@ -1,13 +1,13 @@
-import {act, render} from '@testing-library/react-native';
+import {act, fireEvent, render} from '@testing-library/react-native';
 import LocationScreen from '@/app/location';
 import type {WatchLiveState} from '@/src/lib/galaxy-watch';
 import type {WatchTrackPoint} from '@/src/hooks/useWatchTrack';
 
 const mockInject = jest.fn();
-let mockWebProps: {onMessage: (event: unknown) => void};
+let mockWebProps: {onMessage: (event: unknown) => void;source:unknown;nestedScrollEnabled:boolean};
 const mockRefresh = jest.fn().mockResolvedValue(undefined);
 const mockSession = {user: {id: 'caregiver'}};
-const mockPatient = {elderly_id: 'patient'};
+const mockPatient = {elderly_id:'patient',full_name:'Maria',photo_url:'https://example.com/maria.jpg'};
 const mockZone = {name: 'Home', latitude: 10, longitude: 123, radius_m: 20, enabled: true};
 const mockAt = Date.parse('2026-11-26T00:00:00Z');
 let mockWatch: WatchLiveState;
@@ -25,6 +25,20 @@ jest.mock('@/src/providers/WalkthroughProvider', () => {
   const React = require('react');
   const {ScrollView} = require('react-native');
   return {WalkthroughScrollView: React.forwardRef((props: object, ref: unknown) => React.createElement(ScrollView, {...props, ref})), useWalkthroughAnchor: () => undefined};
+});
+
+test('the labels switch keeps the same interactive map and patient photo',async()=>{
+  const result=await render(<LocationScreen/>);
+  const originalDocument=mockWebProps.source;
+  expect(mockWebProps.nestedScrollEnabled).toBe(true);
+  await act(async()=>mockWebProps.onMessage({nativeEvent:{data:JSON.stringify({type:'ready'})}}));
+  const labelSwitch=result.getByLabelText('Show map labels');
+  await fireEvent(labelSwitch,'valueChange',false);
+  expect(mockWebProps.source).toBe(originalDocument);
+  expect(mockInject).toHaveBeenLastCalledWith(expect.stringContaining('"showLabels":false'));
+  expect(mockInject).toHaveBeenLastCalledWith(expect.stringContaining('"patientPhotoUrl":"https://example.com/maria.jpg"'));
+  await fireEvent(labelSwitch,'valueChange',true);
+  expect(mockInject).toHaveBeenLastCalledWith(expect.stringContaining('"showLabels":true'));
 });
 jest.mock('react-native-webview', () => {
   const React = require('react');

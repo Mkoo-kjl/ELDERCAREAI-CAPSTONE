@@ -274,6 +274,7 @@ Deno.serve(async (request) => {
   const payload = await request.json().catch(() => ({})) as Json;
   const message = typeof payload.message === 'string' ? payload.message.trim() : '';
   const sessionId = typeof payload.sessionId === 'string' ? payload.sessionId : null;
+  const requestedPatient=typeof payload.elderlyId==='string'?payload.elderlyId:null;
   const insightMetric = INSIGHT_METRICS.find((key) => key === payload.insightMetric) ?? null;
   const timeZone = typeof payload.timeZone === 'string' && payload.timeZone.trim() ? payload.timeZone.trim() : 'UTC';
   const clientNow = typeof payload.clientNow === 'string' ? payload.clientNow : new Date().toISOString();
@@ -315,9 +316,14 @@ Deno.serve(async (request) => {
     let elderlyQuery = admin.from('elderly_profiles')
       .select('elderly_id, full_name, age, gender, weight_kg, height_cm, blood_type, medical_conditions, medications, emergency_contact, emergency_contact_phone, vital_thresholds')
       .eq('caregiver_id', userId);
-    if (chatSession?.elderly_id) elderlyQuery = elderlyQuery.eq('elderly_id', chatSession.elderly_id);
-    const { data: elderly, error: elderlyError } = await elderlyQuery.order('created_at').limit(1).maybeSingle();
+    if(requestedPatient&&chatSession?.elderly_id&&requestedPatient!==chatSession.elderly_id)return json({error:'Start a separate Elle conversation for this patient.'},400);
+    const scopedPatient=requestedPatient??chatSession?.elderly_id;
+    if (scopedPatient) elderlyQuery = elderlyQuery.eq('elderly_id', scopedPatient);
+    const { data: patientRows, error: elderlyError } = await elderlyQuery.order('created_at').limit(2);
     if (elderlyError) throw elderlyError;
+    if((patientRows?.length??0)>1)return json({error:'Choose the patient before asking Elle.'},400);
+    const elderly=patientRows?.[0];
+    if(scopedPatient&&!elderly)return json({error:'This patient is not available to this caregiver.'},403);
 
     const elderlyId = elderly?.elderly_id as string | undefined;
     const historyQuery=parseVitalHistoryQuery(message);

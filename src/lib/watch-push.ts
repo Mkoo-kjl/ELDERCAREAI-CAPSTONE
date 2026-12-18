@@ -18,9 +18,13 @@ export async function registerCarePush(userId:string,requestPermission=true){
   let token:string;
   try{token=(await Notifications.getExpoPushTokenAsync({projectId})).data;}
   catch{throw Error('Background notifications need Firebase Android push setup in a new APK. In-app alerts still save in ElderCareAI.');}
+  const currentSession=await supabase.auth.getSession();
+  if(currentSession.data.session?.user.id!==userId)throw Error('The signed-in account changed. Open ElderCareAI and enable notifications again.');
   const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Manila';
   const {error}=await supabase.rpc('register_care_push_v2',{p_token:token,p_timezone:timezone});
   if(error)throw Error('Could not register background notifications. Update the backend and try again while signed in.');
+  const confirmedSession=await supabase.auth.getSession();
+  if(confirmedSession.data.session?.user.id!==userId)return false;
   await AsyncStorage.setItem(ownerKey,userId);
   await AsyncStorage.setItem(tokenKey,token);
   await AsyncStorage.setItem(enabledKey,'1');

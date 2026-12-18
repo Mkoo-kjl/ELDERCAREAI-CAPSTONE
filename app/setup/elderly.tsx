@@ -1,5 +1,6 @@
+import {withPatientScope} from '@/src/components/PatientScreen';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, useColorScheme, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -15,6 +16,8 @@ import { supabase } from '@/src/lib/supabase';
 import { useAuth } from '@/src/providers/AuthProvider';
 import { getTheme, palette } from '@/src/theme/colors';
 import { fontFamily, typeScale } from '@/src/theme/typography';
+import {usePatientRoster} from '@/src/providers/PatientProvider';
+import * as Crypto from 'expo-crypto';
 
 const BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const;
 type Field = 'fullName' | 'birth' | 'gender' | 'weight' | 'height' | 'bloodType' | 'emergencyName' | 'emergencyPhone';
@@ -31,10 +34,14 @@ function ageFromDate(date: string) {
   return result;
 }
 
-export default function ElderlySetupScreen() {
+export default withPatientScope(ElderlySetupScreen);
+function ElderlySetupScreen() {
   const router = useRouter();
-  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const { mode,patientId,onboarding:addingDuringSetup } = useLocalSearchParams<{ mode?: string;patientId?:string;onboarding?:string }>();
+  const roster=usePatientRoster();
+  const hasRoster=Boolean(roster),selectedPatientId=roster?.selectedId,rosterLoading=roster?.loading;
   const { session, refreshOnboarding } = useAuth();
+  const userId=session?.user.id;
   const theme = getTheme(useColorScheme() === 'dark');
   const [elderlyId, setElderlyId] = useState<string | null>(null);
   const [fullName, setFullName] = useState('');
@@ -53,15 +60,28 @@ export default function ElderlySetupScreen() {
   const [remotePhoto, setRemotePhoto] = useState<string | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
+  const saveInFlight=useRef(false);
+  const [profileLoading,setProfileLoading]=useState(false),[profileError,setProfileError]=useState<string|null>(null);
   const parsedBirthDate = dateOfBirth ? new Date(`${dateOfBirth}T12:00:00`) : null;
   const birthPickerDate = parsedBirthDate && !Number.isNaN(parsedBirthDate.getTime())
     ? parsedBirthDate
     : new Date(new Date().getFullYear() - 75, new Date().getMonth(), new Date().getDate(), 12);
 
   useEffect(() => {
-    if (!session) return;
-    supabase.from('elderly_profiles').select('*').eq('caregiver_id', session.user.id).order('created_at').limit(1).maybeSingle()
-      .then(({ data }) => {
+    if(mode==='add'){
+      setElderlyId(null);setFullName('');setDateOfBirth('');setAge('');setGender('');setWeight('');setHeight('');setBloodType('');setConditions('');setMedications('');setEmergencyName('');setEmergencyPhone('');setPhoto(null);setRemotePhoto(null);setProfileError(null);setProfileLoading(false);return;
+    }
+    if (!userId||rosterLoading) return;
+    const id=patientId??selectedPatientId;
+    if(hasRoster&&!id)return;
+    let active=true;
+    setProfileLoading(true);setProfileError(null);
+    const query=supabase.from('elderly_profiles').select('*').eq('caregiver_id', userId);
+    (id?query.eq('elderly_id',id):query.order('created_at').limit(1)).maybeSingle()
+      .then(({ data,error }) => {
+        if(!active)return;
+        setProfileLoading(false);
+        if(error||mode==='edit'&&!data){setProfileError('This patient could not load. Go back and reopen the correct profile.');return;}
         if (!data) return;
         setElderlyId(data.elderly_id);
         setFullName(data.full_name ?? '');
@@ -77,7 +97,8 @@ export default function ElderlySetupScreen() {
         setEmergencyPhone(data.emergency_contact_phone ?? '');
         setRemotePhoto(data.photo_url ?? null);
       });
-  }, [session]);
+    return()=>{active=false;};
+  }, [userId,mode,patientId,selectedPatientId,rosterLoading,hasRoster]);
 
   if (!session) return <Redirect href="/login" />;
 
@@ -99,13 +120,16 @@ export default function ElderlySetupScreen() {
   };
 
   const save = async () => {
+    if(saveInFlight.current||profileLoading||profileError||mode==='edit'&&!elderlyId)return;
     if (!validate()) return;
+    saveInFlight.current=true;
     setSaving(true);
     try {
       let photoUrl = remotePhoto;
       if (photo) photoUrl = await uploadProfilePhoto(session.user.id, 'elderly', photo);
       const computedAge = dateOfBirth ? ageFromDate(dateOfBirth) : Number(age);
       const now = new Date().toISOString();
+      const savedId=elderlyId??Crypto.randomUUID();
       const profile = {
         caregiver_id: session.user.id,
         full_name: fullName.trim(),
@@ -125,8 +149,9 @@ export default function ElderlySetupScreen() {
 
       const result = elderlyId
         ? await supabase.from('elderly_profiles').update(profile).eq('elderly_id', elderlyId).eq('caregiver_id', session.user.id)
-        : await supabase.from('elderly_profiles').insert(profile);
+        : await supabase.from('elderly_profiles').insert({...profile,elderly_id:savedId});
       if (result.error) throw new Error(`Older adult profile save failed: ${result.error.message}`);
+      setElderlyId(savedId);
 
       const { error: progressError } = await supabase.from('onboarding_progress').upsert({
         user_id: session.user.id,
@@ -136,17 +161,24 @@ export default function ElderlySetupScreen() {
       if (progressError) throw new Error(`Onboarding progress save failed: ${progressError.message}`);
       await refreshOnboarding();
 
+      if(roster){
+        await roster.refreshPatients(savedId);
+        await roster.selectPatient(savedId,mode==='edit'?'/profile':mode==='add'&&!addingDuringSetup?'/setup/fitness?mode=add':'/patients?onboarding=1');
+        return;
+      }
+
       if (mode === 'edit') router.back();
       else router.replace('/setup/fitness');
     } catch (error) {
       Alert.alert('Unable to save', error instanceof Error ? error.message : 'Please try again.');
     } finally {
+      saveInFlight.current=false;
       setSaving(false);
     }
   };
 
   return (
-    <SetupScaffold step={2} title="Who are you caring for?" subtitle="These details help interpret health readings and prepare emergency information.">
+    <SetupScaffold step={2} title={mode==='add'?'Add another patient':'Who are you caring for?'} subtitle="These details belong only to this patient. Each patient has their own watch and care records.">
       <ProfilePhotoPicker value={photo} remoteUrl={remotePhoto} onChange={setPhoto} label="Older adult photo" />
 
       <View style={[styles.section, { backgroundColor: theme.cardElevated }]}>
@@ -186,7 +218,8 @@ export default function ElderlySetupScreen() {
         <FormField label="Emergency contact name" required value={emergencyName} onChangeText={setEmergencyName} error={errors.emergencyName} icon="person-add-outline" autoCapitalize="words" />
         <FormField label="Emergency contact phone" required value={emergencyPhone} onChangeText={setEmergencyPhone} error={errors.emergencyPhone} icon="call-outline" keyboardType="phone-pad" />
       </View>
-      <GradientButton label={mode === 'edit' ? 'Save changes' : 'Save profile'} onPress={() => void save()} loading={saving} colors={[palette.accentDark, palette.accentDark]} />
+      {profileError?<Text accessibilityRole="alert" style={styles.error}>{profileError}</Text>:null}
+      <GradientButton label={mode === 'edit' ? 'Save changes' : 'Save profile'} onPress={() => void save()} loading={saving||profileLoading} disabled={Boolean(profileError)} colors={[palette.accentDark, palette.accentDark]} />
       <PickerModal visible={birthPickerOpen} mode="date" title="Date of birth" minDate={new Date(new Date().getFullYear() - 125, new Date().getMonth(), new Date().getDate())} maxDate={new Date()} value={birthPickerDate} onChange={(next) => { setDateOfBirth(`${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`); setAge(''); }} onClose={() => setBirthPickerOpen(false)} />
     </SetupScaffold>
   );

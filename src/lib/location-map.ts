@@ -68,14 +68,22 @@ export function routeSegments(points: MapPosition[]) {
   }
   return segments.filter((segment)=>segment.length>1);
 }
-export function mapPayload(position: MapPosition, points: MapPosition[], live: boolean, safeZone:ZoneOverlay|null=null,selecting=false) {
-  return { position, segments: routeSegments([...points, position]), live, safeZone,selecting };
+export type PatientMapPoint={id:string;name:string;position:MapPosition;live:boolean;photoUrl?:string|null};
+function mapPhotoUrl(value:unknown){
+  if(typeof value!=='string')return null;
+  try{
+    const url=new URL(value);
+    return url.protocol==='https:'&&!url.username&&!url.password?url.href:null;
+  }catch{return null;}
+}
+export function mapPayload(position: MapPosition, points: MapPosition[], live: boolean, safeZone:ZoneOverlay|null=null,selecting=false,patientName?:string,patients:PatientMapPoint[]=[],presentation?:{showLabels:boolean;patientPhotoUrl?:string|null}) {
+  return { position, segments: routeSegments([...points, position]), live, safeZone,selecting,...(patientName?{patientName}:{}),...(patients.length?{patients:patients.filter(patient=>validMapPosition(patient.position)).map(patient=>({...patient,photoUrl:mapPhotoUrl(patient.photoUrl)}))}:{}),...(presentation?{showLabels:presentation.showLabels,patientPhotoUrl:mapPhotoUrl(presentation.patientPhotoUrl)}:{}) };
 }
 export function liveMapHtml(initial: MapPosition, compact = false) {
   const serialized = JSON.stringify(initial).replace(/</g,String.fromCharCode(92)+'u003c');
   return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<style>html,body,#map{height:100%;width:100%;margin:0;background:#e4eeeb}.leaflet-control-attribution{font-size:8px}.pin{width:16px;height:16px;border:3px solid white;border-radius:50%;background:#397F88;box-shadow:0 1px 8px #17232166}.stale{background:#65736E}</style>
+<style>html,body,#map{height:100%;width:100%;margin:0;background:#e4eeeb}#map{touch-action:none;overscroll-behavior:none}.leaflet-control-attribution{font-size:8px}.pin{width:16px;height:16px;border:3px solid white;border-radius:50%;background:#397F88;box-shadow:0 1px 8px #17232166}.stale{background:#65736E}.patient-pin{box-sizing:border-box;width:44px;height:44px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;color:white;font:bold 13px Arial;border:3px solid white}.patient-pin img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}.patient-pin.stale{border-color:#ACBDB6;filter:saturate(.55)}.patient-label{font:600 11px/15px Arial;max-width:150px;white-space:normal;text-align:center;border-radius:8px;padding:5px 8px}</style>
 <script>window.report=function(type,value){window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({type,value}));};window.mapFailed=function(){window.report('error','Map could not load. Check internet and retry.');};</script>
 </head><body><div id="map"></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" onerror="window.mapFailed()"></script><script>
 try {
@@ -88,34 +96,68 @@ const marker=L.marker([latest.latitude,latest.longitude],{icon:L.divIcon({classN
 const circle=L.circle([latest.latitude,latest.longitude],{interactive:false,radius:Math.max(latest.accuracy_m||1,1),color:'#397F88',weight:1,fillOpacity:.09}).addTo(map);
 const trail=L.layerGroup().addTo(map);
 const zoneLayer=L.layerGroup().addTo(map);let selecting=false;let zoneSignature='';
+const patientLayer=L.layerGroup().addTo(map),patientMarkers=Object.create(null);let patients=[],overviewShown=false;
+const appearances=new WeakMap(),labels=new WeakMap();let zoneArea=null;
+function patientIcon(layer,name,photo,color,live){
+ if(!layer.setIcon)return;const signature=JSON.stringify([name,photo,live]);if(appearances.get(layer)===signature)return;appearances.set(layer,signature);
+ const avatar=document.createElement('div');avatar.className='pin patient-pin'+(live?'':' stale');avatar.style.backgroundColor=color;avatar.setAttribute('aria-label',name+(live?'':' · last known'));
+ const initials=document.createElement('span');initials.textContent=String(name||'?').trim().split(/\\s+/).slice(0,2).map(function(word){return word.charAt(0);}).join('').toUpperCase();avatar.appendChild(initials);
+ if(typeof photo==='string'&&photo.startsWith('https://')){const img=document.createElement('img');img.alt='';img.referrerPolicy='no-referrer';img.style.display='none';img.onload=function(){img.style.display='block';};img.onerror=function(){img.style.display='none';};img.src=photo;avatar.appendChild(img);}
+ layer.setIcon(L.divIcon({className:'',html:avatar,iconSize:[44,44],iconAnchor:[22,22]}));
+}
+function setLabel(layer,text,options,visible){
+ if(!layer.bindTooltip)return;
+ if(!visible){if(labels.has(layer)){layer.unbindTooltip();labels.delete(layer);}return;}
+ const signature=JSON.stringify([text,options]);if(labels.get(layer)===signature)return;
+ const tag=document.createElement('span');tag.textContent=text;
+ layer.bindTooltip(tag,Object.assign({permanent:true,className:'patient-label'},options));labels.set(layer,signature);
+}
+window.showAllPatients=function(){const coordinates=patients.map(function(patient){return [patient.position.latitude,patient.position.longitude];});coordinates.push([latest.latitude,latest.longitude]);if(coordinates.length>1){following=false;map.fitBounds(coordinates,{padding:[45,45],maxZoom:17});window.report('follow',false);}};
 marker.on('click',function(event){if(selecting&&event.latlng)window.report('coordinate',{latitude:event.latlng.lat,longitude:event.latlng.lng});});
 map.on('click',function(event){if(selecting&&event.latlng)window.report('coordinate',{latitude:event.latlng.lat,longitude:event.latlng.lng});});
-map.on('dragstart',function(){following=false;window.report('follow',false);});
+function pauseFollowing(){if(following){following=false;window.report('follow',false);}}
+map.on('dragstart',pauseFollowing);
+map.on('zoomstart',pauseFollowing);
 window.followLatest=function(){following=true;map.panTo([latest.latitude,latest.longitude]);window.report('follow',true);};
 window.updatePosition=function(payload){
  if(!!payload.selecting&&!selecting){following=false;map.closePopup();window.report('follow',false);}
  selecting=!!payload.selecting;
+ const showLabels=payload.showLabels!==false;
+ if(payload.patientName){patientIcon(marker,payload.patientName,payload.patientPhotoUrl,'#397F88',payload.live);setLabel(marker,payload.patientName+(payload.live?'':' · last known'),{direction:'top',offset:[0,-24]},showLabels);}
+ patients=payload.patients||[];const present={};
+ patients.forEach(function(patient,index){
+  const point=patient.position;if(!point||!Number.isFinite(point.latitude)||Math.abs(point.latitude)>90||!Number.isFinite(point.longitude)||Math.abs(point.longitude)>180)return;
+  present[patient.id]=true;let peer=patientMarkers[patient.id];
+  if(!peer){peer=L.marker([point.latitude,point.longitude],{icon:L.divIcon({className:'',html:'<div class="pin" style="background:#7758A6"></div>',iconSize:[22,22],iconAnchor:[11,11]})}).addTo(patientLayer);patientMarkers[patient.id]=peer;peer.on('click',function(event){if(selecting&&event.latlng)window.report('coordinate',{latitude:event.latlng.lat,longitude:event.latlng.lng});});}
+  peer.setLatLng([point.latitude,point.longitude]);patientIcon(peer,patient.name,patient.photoUrl,'#7758A6',patient.live);
+  setLabel(peer,patient.name+(patient.live?'':' · last known'),{direction:['bottom','left','right'][index%3],offset:[0,24]},showLabels);
+  const popup=document.createElement('div');popup.textContent=patient.name+' · '+new Date(point.measured_at).toLocaleString()+' · ±'+Math.round(point.accuracy_m||0)+'m';if(selecting)peer.unbindPopup();else peer.bindPopup(popup);
+ });
+ Object.keys(patientMarkers).forEach(function(id){if(!present[id]){patientLayer.removeLayer(patientMarkers[id]);delete patientMarkers[id];}});
  if(selecting)marker.unbindPopup();
  const zone=payload.safeZone;const signature=JSON.stringify(zone||null);
- if(signature!==zoneSignature){zoneLayer.clearLayers();zoneSignature=signature;
+ if(signature!==zoneSignature){zoneLayer.clearLayers();zoneArea=null;zoneSignature=signature;
       if(zone&&Number.isFinite(zone.latitude)&&Number.isFinite(zone.longitude)&&Number.isFinite(zone.radius_m)&&zone.radius_m>=10&&zone.radius_m<=5000){
    const area=L.circle([zone.latitude,zone.longitude],{interactive:false,radius:zone.radius_m,color:zone.enabled===false?'#65736E':'#3C704A',weight:2,dashArray:'6 4',fillOpacity:.08}).addTo(zoneLayer);
+   zoneArea=area;
    const label=document.createElement('div');label.textContent=zone.name+' · '+zone.radius_m+' m'+(zone.enabled===false?' · Paused':'');area.bindPopup(label);
   }
  }
+ if(zoneArea&&zone)setLabel(zoneArea,zone.name+' · Shared safe zone',{direction:'center'},showLabels);
  const point=payload.position;if(Date.parse(point.measured_at)<Date.parse(latest.measured_at))return;
  const old=marker.getLatLng();const target=[point.latitude,point.longitude];
  const smooth=map.distance(old,target)<150&&point.location_source===latest.location_source;
  const moved=point.latitude!==latest.latitude||point.longitude!==latest.longitude;
  latest=point;if(moved)cancelAnimationFrame(animation);
  circle.setRadius(Math.max(point.accuracy_m||1,1));
- const label=document.createElement('div');label.textContent=(point.location_source==='watch_gps'?'Watch satellite GPS':point.location_source==='fused'?'Fused location (may use paired phone)':'Network location')+' · '+new Date(point.measured_at).toLocaleString()+' · ±'+Math.round(point.accuracy_m||0)+'m';if(!selecting)marker.bindPopup(label);
+ const label=document.createElement('div');label.textContent=(payload.patientName?payload.patientName+' · ':'')+(point.location_source==='watch_gps'?'Watch satellite GPS':point.location_source==='fused'?'Fused location (may use paired phone)':'Network location')+' · '+new Date(point.measured_at).toLocaleString()+' · ±'+Math.round(point.accuracy_m||0)+'m';if(!selecting)marker.bindPopup(label);
  const element=marker.getElement();if(element){const pin=element.querySelector('.pin');if(pin)pin.classList.toggle('stale',!payload.live);}
  if(moved&&smooth){let start=null;let delta=((point.longitude-old.lng+540)%360)-180;
   const frame=function(time){if(start===null)start=time;const fraction=Math.min(1,(time-start)/650);const eased=fraction*(2-fraction);const position=[old.lat+(point.latitude-old.lat)*eased,old.lng+delta*eased];marker.setLatLng(position);circle.setLatLng(position);if(fraction<1)animation=requestAnimationFrame(frame);};animation=requestAnimationFrame(frame);
  }else if(moved){marker.setLatLng(target);circle.setLatLng(target);}
  trail.clearLayers();(payload.segments||[]).forEach(function(segment){L.polyline(segment,{interactive:false,color:'#397F88',weight:3,opacity:.7}).addTo(trail);});
- if(following)map.panTo(target,{animate:true,duration:.65});
+ if(!overviewShown&&patients.length&&!selecting){overviewShown=true;if(following)window.showAllPatients();}
+ else if(following&&moved)map.panTo(target,{animate:true,duration:.65});
 };
 map.whenReady(function(){window.report('ready',true);});setTimeout(function(){map.invalidateSize();},100);
 }catch(error){window.mapFailed();}

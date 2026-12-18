@@ -40,6 +40,26 @@ async function registerBackgroundImport(){
   if(Platform.OS==='android'&&await BackgroundTask.getStatusAsync()===BackgroundTask.BackgroundTaskStatus.Available)
     await BackgroundTask.registerTaskAsync(task,{minimumInterval:15}).catch(()=>undefined);
 }
+/** A dashboard selection must not stop other explicitly linked patient imports. */
+export async function getCaregiverSamsungLinks(userId:string){
+  const prefix=`${linkKey}:${encodeURIComponent(userId)}:`;
+  const keys=(await AsyncStorage.getAllKeys()).filter(key=>key.startsWith(prefix));
+  const saved=await AsyncStorage.multiGet(keys);
+  const legacy=await getSamsungLink();
+  const candidates=[legacy,...saved.map(([,value])=>parseLink(value))];
+  return Array.from(new Map(candidates.filter((link):link is SamsungLink=>Boolean(link&&link.userId===userId)).map(link=>[link.elderlyId,link])).values());
+}
+export async function syncAllSamsungHealth():Promise<number>{
+  if(!SamsungHealth)return 0;
+  const {data:{session}}=await supabase.auth.getSession();if(!session)return 0;
+  const links=await getCaregiverSamsungLinks(session.user.id);let inserted=0,failed=false;
+  for(const link of links){
+    await signedIn(link.userId);
+    try{inserted+=await syncSamsungHealth(link.userId,link.elderlyId);}catch{failed=true;}
+  }
+  if(failed)throw Error('Some linked patients’ Health history imports need a retry. Previously saved readings are retained.');
+  return inserted;
+}
 /** Recover only the source explicitly linked to this caregiver/patient. Never
  * choose another watch just because it happens to be paired to this phone.
  */
@@ -85,7 +105,7 @@ async function action(body:Record<string,unknown>,userId:string){
 }
 export async function connectSamsungHealth(userId:string,elderlyId:string,source:SamsungHealthSource,permissions:{sleep:boolean;oxygen:boolean}){
   const version=++connectionRevision;
-  await action({action:'link_samsung_health',source_device_id:source.id,source_name:`${source.name} ${source.model}`},userId);
+  await action({action:'link_samsung_health',elderly_id:elderlyId,source_device_id:source.id,source_name:`${source.name} ${source.model}`},userId);
   await signedIn(userId);
   if(version!==connectionRevision)throw Error('Health history connection changed.');
   await saveLink({userId,elderlyId,sourceId:source.id,sourceName:source.name||source.model,...permissions});
@@ -94,12 +114,12 @@ export async function connectSamsungHealth(userId:string,elderlyId:string,source
 export async function disconnectSamsungHealth(userId?:string,elderlyId?:string){
   const link=await getSamsungLink(userId,elderlyId);if(!link)return;
   const version=++connectionRevision;
-  await action({action:'unlink_samsung_health'},link.userId);
+  await action({action:'unlink_samsung_health',elderly_id:link.elderlyId},link.userId);
   if(version!==connectionRevision)return;
   await AsyncStorage.removeItem(scopedLinkKey(link.userId,link.elderlyId));
   const active=await getSamsungLink();
   if(active?.userId===link.userId&&active.elderlyId===link.elderlyId)await AsyncStorage.removeItem(linkKey);
-  if(Platform.OS==='android'&&await TaskManager.isTaskRegisteredAsync(task))await BackgroundTask.unregisterTaskAsync(task);
+  if(!(await getCaregiverSamsungLinks(link.userId)).length&&Platform.OS==='android'&&await TaskManager.isTaskRegisteredAsync(task))await BackgroundTask.unregisterTaskAsync(task);
 }
 export async function clearSamsungHealthLocalLink(){
   ++connectionRevision;
@@ -158,7 +178,7 @@ async function runSync(link:SamsungLink,version:number){
           const active=await getSamsungLink(link.userId,link.elderlyId);const {data:{session:currentSession}}=await supabase.auth.getSession();
           if(version!==connectionRevision||!active||active.sourceId!==link.sourceId||currentSession?.user.id!==link.userId)throw Error('Health history connection changed.');
           const batch=records.slice(offset,offset+120);
-          const result=await action({action:'import_samsung_health',source_device_id:link.sourceId,samples:batch},link.userId);
+          const result=await action({action:'import_samsung_health',elderly_id:link.elderlyId,source_device_id:link.sourceId,samples:batch},link.userId);
           inserted+=Number(result.inserted??0);offset+=batch.length;
           progress[group]={revision,offset};
           await AsyncStorage.setItem(checkpointKey,JSON.stringify(progress));
@@ -178,5 +198,5 @@ async function runSync(link:SamsungLink,version:number){
   return inserted;
 }
 if(Platform.OS==='android'&&!TaskManager.isTaskDefined(task))TaskManager.defineTask(task,async()=>{
-  try{await syncSamsungHealth();return BackgroundTask.BackgroundTaskResult.Success;}catch{return BackgroundTask.BackgroundTaskResult.Failed;}
+  try{await syncAllSamsungHealth();return BackgroundTask.BackgroundTaskResult.Success;}catch{return BackgroundTask.BackgroundTaskResult.Failed;}
 });

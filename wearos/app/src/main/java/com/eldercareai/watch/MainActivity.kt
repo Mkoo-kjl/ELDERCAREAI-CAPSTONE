@@ -25,6 +25,7 @@ class MainActivity : Activity() {
     private lateinit var badge: TextView
     private lateinit var heartValue: TextView
     private lateinit var heartAge: TextView
+    private lateinit var heartStatus: TextView
     private lateinit var mainAction: Button
     private lateinit var pairing: LinearLayout
     private lateinit var code: EditText
@@ -70,6 +71,8 @@ class MainActivity : Activity() {
         heartLine.addView(heartValue, LinearLayout.LayoutParams(-2,-2).apply { marginStart = ui.dp(7) })
         heartLine.addView(ui.label("bpm", 10f, ui.muted), LinearLayout.LayoutParams(-2,-2).apply { marginStart = ui.dp(4); gravity = Gravity.BOTTOM; bottomMargin = ui.dp(5) })
         ui.add(hero, heartLine, 1)
+        heartStatus = ui.label("Waiting for a fresh wrist reading", 9f, ui.muted).apply { gravity = Gravity.CENTER }
+        ui.add(hero, heartStatus, 4)
         ui.add(content, hero, 6)
         mainAction = ui.button("Start monitoring", true) {
             if (!paired) { pairing.visibility = View.VISIBLE; scroll.smoothScrollTo(0, pairing.top - ui.dp(18)) }
@@ -238,12 +241,17 @@ class MainActivity : Activity() {
         val running = MonitoringService.isMonitoring
         val hrAt = prefs.getLong("at_heart_rate_bpm", 0)
         val hr = prefs.getString("value_heart_rate_bpm", null)?.toDoubleOrNull()
-        val fresh = running && hr != null && System.currentTimeMillis() - hrAt in 0..30_000
+        val fresh = running && hr != null && HeartStreamPolicy.isLive(hrAt, System.currentTimeMillis(), prefs.getLong("monitoring_started_at", 0))
         badge.text = when { fresh -> "● LIVE MONITORING"; running -> "MONITORING · WAITING"; paired -> "READY TO MONITOR"; else -> "LET'S CONNECT" }
         badge.setTextColor(if (fresh || paired) ui.sage else ui.muted)
         heartValue.text = hr?.toInt()?.toString() ?: "--"
         heartValue.setTextColor(if (fresh) ui.sage else ui.text)
-        heartAge.text = if (hrAt > 0) "HEART RATE · ${age(hrAt)}" else "HEART RATE"
+        heartAge.text = if (hrAt > 0) "${if (fresh) "HEART RATE" else "LAST SAVED HR"} · ${age(hrAt)}" else "HEART RATE"
+        heartStatus.text = when {
+            fresh -> "Live watch measurement"
+            !running -> "Monitoring stopped"
+            else -> prefs.getString("status_heart_rate_bpm", "Waiting for a fresh wrist reading")
+        }
         if (actionRunning != running) {
             actionRunning = running
             mainAction.setTextColor(if (running) ui.pink else ui.background)

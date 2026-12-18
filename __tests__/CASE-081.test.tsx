@@ -15,7 +15,7 @@ const mockAudio={seekTo:jest.fn().mockResolvedValue(undefined),play:jest.fn(),pa
 
 jest.mock('expo-audio',()=>({useAudioPlayer:()=>mockAudio,setAudioModeAsync:jest.fn().mockResolvedValue(undefined)}));
 
-jest.mock('expo-notifications',()=>({addNotificationReceivedListener:(callback:any)=>{mockLocalEvent=callback;return {remove:jest.fn()};}}));
+jest.mock('expo-notifications',()=>({addPushTokenListener:()=>({remove:jest.fn()}),addNotificationReceivedListener:(callback:any)=>{mockLocalEvent=callback;return {remove:jest.fn()};}}));
 
 jest.mock('expo-router',()=>({router:{push:jest.fn()}}));
 
@@ -34,7 +34,7 @@ jest.mock('@/src/lib/supabase',()=>({supabase:{
 let mockLinked=false;
 const mockClaim=jest.fn().mockResolvedValue({data:true,error:null});
 
-const notice={id:'notification-1',title:'Watch SOS',body:'Assistance requested',data:{watch_sos_id:'event-1'},sent_at:new Date().toISOString()};
+const notice={id:'notification-1',elderly_id:'patient',title:'Watch SOS',body:'Assistance requested',data:{watch_sos_id:'event-1'},sent_at:new Date().toISOString()};
 
 beforeEach(()=>{notice.sent_at=new Date().toISOString();Object.defineProperty(AppState,'currentState',{value:'active',writable:true,configurable:true});jest.spyOn(Alert,'alert').mockImplementation(()=>{});jest.spyOn(Vibration,'vibrate').mockImplementation(()=>{});});
 
@@ -112,8 +112,8 @@ test('a real background transition stops the foreground alert, while incidental 
   await act(async()=>{mockEvent({new:{...notice,id:'background-stop',sent_at:new Date().toISOString(),data:{care_kind:'sos'}}});});
   await act(async()=>{events.mock.calls.filter(([event])=>event==='blur').forEach(([,callback])=>(callback as ()=>void)());});
   expect(mockAudio.pause).not.toHaveBeenCalled();
-  const change=events.mock.calls.find(([event])=>event==='change')![1];
-  await act(async()=>change('background'));
+  const changes=events.mock.calls.filter(([event])=>event==='change').map(([,callback])=>callback);
+  await act(async()=>{for(const change of changes)change('background');});
   expect(mockAudio.pause).toHaveBeenCalledTimes(1);expect(mockAudio.loop).toBe(false);
 });
 

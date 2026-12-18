@@ -1,3 +1,4 @@
+import {withPatientScope} from '@/src/components/PatientScreen';
 import {WalkthroughScrollView,WalkthroughTarget} from '@/src/providers/WalkthroughProvider';
 import {VitalThresholdSettings} from '@/src/components/VitalThresholdSettings';
 import {EmergencyContacts} from '@/src/components/EmergencyContacts';
@@ -24,15 +25,19 @@ import { useHealthData, type VitalLog } from '@/src/providers/HealthDataProvider
 import { useThemePreference } from '@/src/providers/ThemePreferenceProvider';
 import { getTheme, palette } from '@/src/theme/colors';
 import { fontFamily, typeScale } from '@/src/theme/typography';
+import {PatientSelector} from '@/src/components/PatientSelector';
+import {usePatientRoster} from '@/src/providers/PatientProvider';
 
 type Caregiver = { full_name: string; email: string | null; photo_url: string | null };
 type DoctorContact = { id: string; full_name: string; phone: string; photo_url: string | null };
 
-export default function ProfileScreen() {
+export default withPatientScope(ProfileScreen);
+function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const theme = getTheme(useColorScheme() === 'dark');
   const { session, onboarding, refreshOnboarding, signOut } = useAuth();
+  const roster=usePatientRoster();
   const { elderly, refresh } = useHealthData();
   const { isDark, toggleDarkMode } = useThemePreference();
   const [caregiver, setCaregiver] = useState<Caregiver | null>(null);
@@ -207,8 +212,8 @@ export default function ProfileScreen() {
   };
 
   const disconnect = () => Alert.alert('Disconnect Galaxy Watch?', 'Future uploads will stop. Existing health logs remain in your account.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Disconnect', style: 'destructive', onPress: async () => {
-    const { error } = await supabase.functions.invoke('galaxy-watch', { body: { action: 'disconnect' } });
-    if (error) Alert.alert('Unable to disconnect', error.message); else { await refreshOnboarding(); Alert.alert('Disconnected', 'Device access was revoked.'); }
+    const { error } = await supabase.functions.invoke('galaxy-watch', { body: { action: 'disconnect',elderly_id:elderly?.elderly_id } });
+    if (error) Alert.alert('Unable to disconnect', error.message); else { await refreshOnboarding();await roster?.refreshPatients(); Alert.alert('Disconnected', 'This patient’s watch access was revoked.'); }
   } }]);
 
   const exportHealth = async () => {
@@ -240,10 +245,12 @@ export default function ProfileScreen() {
     finally { setExporting(null); }
   };
 
-  const connected = onboarding?.wearable_status === 'connected' || onboarding?.wearable_status === 'authorized_no_device';
+  const selectedWatch=roster?.watches.find(watch=>watch.elderly_id===elderly?.elderly_id);
+  const connected = roster?Boolean(selectedWatch):onboarding?.wearable_status === 'connected' || onboarding?.wearable_status === 'authorized_no_device';
   const locationEnabled = locationPermission?.granted === true && onboarding?.location_permission === 'granted';
   return <WalkthroughScrollView style={[styles.screen, { backgroundColor: theme.background }]} contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: insets.bottom + 95 }}>
     <View style={styles.header}><Text style={[styles.title, { color: theme.text }]}>Settings</Text><Text style={[styles.subtitle, { color: theme.subtitle }]}>Profiles and connected services</Text></View>
+    {roster?<Section title="PATIENTS"><PatientSelector patient={elderly} destination="/profile"/><SettingsCard><Row icon="people-outline" title="Manage patients" subtitle={`${roster.patients.length} patient(s) · separate care records`} onPress={()=>router.push('/patients')}/><Divider color={theme.border}/><Row icon="person-add-outline" title="Add elderly patient" subtitle="Add another person without replacing existing profiles" onPress={()=>router.push('/setup/elderly?mode=add')}/></SettingsCard></Section>:null}
     <Section title="ACCOUNT"><View style={[styles.card, { backgroundColor: theme.cardElevated }]}><View style={styles.account}><View style={styles.accountIcon}><Text style={styles.initial}>{(caregiver?.full_name ?? session?.user.email ?? 'C')[0].toUpperCase()}</Text></View><View style={styles.accountCopy}><Text numberOfLines={1} style={[styles.cardTitle, { color: theme.text }]}>{caregiver?.full_name ?? 'Caregiver'}</Text><Text numberOfLines={1} style={[styles.body, { color: theme.subtitle }]}>{caregiver?.email ?? session?.user.email}</Text></View></View></View></Section>
     <Section title="PROFILE PHOTOS"><View style={[styles.photoCard, { backgroundColor: theme.cardElevated }]}><View style={styles.photoColumn}><ProfilePhotoPicker value={null} remoteUrl={caregiver?.photo_url} label={uploading === 'caregiver' ? 'Uploading…' : 'Caregiver photo'} onChange={(photo) => void savePhoto('caregiver', photo)} /></View><View style={styles.photoColumn}><ProfilePhotoPicker value={null} remoteUrl={elderly?.photo_url} label={uploading === 'elderly' ? 'Uploading…' : 'Older adult photo'} onChange={(photo) => void savePhoto('elderly', photo)} /></View></View></Section>
     <Section title="MANAGE PROFILES"><SettingsCard><Row icon="person-outline" title="Caregiver information" subtitle="Contact and personal details" onPress={() => router.push('/setup/caregiver?mode=edit')} /><Divider color={theme.border} /><Row icon="heart-outline" title="Older adult information" subtitle="Health profile and emergency contact" onPress={() => router.push('/setup/elderly?mode=edit')} /></SettingsCard></Section>
@@ -252,7 +259,7 @@ export default function ProfileScreen() {
     <Section title="HEALTH ALERTS"><VitalThresholdSettings/></Section>
     <Section title="GETTING STARTED"><Pressable accessibilityRole="button" onPress={()=>router.push({pathname:'/profile',params:{walkthrough:String(Date.now())}})} style={{padding:16,minHeight:50,borderRadius:13,backgroundColor:theme.cardElevated}}><Text style={{color:theme.text}}>Replay app walkthrough</Text></Pressable></Section>
     <Section title="DOCTOR CONTACT"><View style={[styles.doctorCard, { backgroundColor: theme.cardElevated }]}>{doctor?.photo_url ? <Image source={{ uri: doctor.photo_url }} style={styles.doctorPhoto} /> : <View style={[styles.doctorPhotoFallback, { backgroundColor: `${palette.primary}16` }]}><Ionicons name="medical" size={23} color={palette.primaryDark} /></View>}<View style={styles.doctorCopy}><Text style={[styles.cardTitle, { color: theme.text }]}>{doctor?.full_name ?? 'No doctor saved'}</Text><Text style={[styles.body, { color: theme.subtitle }]}>{doctor?.phone ?? 'Add a doctor phone number for quick calls from Home.'}</Text></View><Pressable onPress={openDoctorForm} style={[styles.doctorEdit, { backgroundColor: `${palette.primary}14` }]}><Text style={styles.doctorEditText}>{doctor ? 'Edit' : 'Add'}</Text></Pressable></View></Section>
-    <Section title="INTEGRATIONS"><SettingsCard><Row icon={connected ? 'checkmark-circle-outline' : 'cloud-offline-outline'} title={'Galaxy Watch6'} subtitle={connected ? onboarding?.wearable_status === 'connected' ? `${onboarding.paired_device_count} paired device(s)` : 'Authorized • no paired device' : 'Disconnected'} color={connected ? palette.accentDark : theme.subtitle} onPress={() => connected ? disconnect() : router.push('/setup/fitness?mode=edit')} trailing={connected ? 'Disconnect' : 'Connect'} /><Divider color={theme.border} /><WalkthroughTarget id="settings-watch"><Row icon="watch-outline" title="Connect or change watch" subtitle="Galaxy Watch vitals and location" onPress={() => router.push('/setup/fitness?mode=edit')} /></WalkthroughTarget></SettingsCard></Section>
+    <Section title="INTEGRATIONS"><SettingsCard><Row icon={connected ? 'checkmark-circle-outline' : 'cloud-offline-outline'} title={selectedWatch?.device_name??'Galaxy Watch'} subtitle={connected ? `${elderly?.full_name??'Patient'} · paired watch` : 'No watch paired for this patient'} color={connected ? palette.accentDark : theme.subtitle} onPress={() => connected ? disconnect() : router.push('/setup/fitness?mode=edit')} trailing={connected ? 'Disconnect' : 'Connect'} /><Divider color={theme.border} /><WalkthroughTarget id="settings-watch"><Row icon="watch-outline" title="Connect or change watch" subtitle="Galaxy Watch vitals and location" onPress={() => router.push('/setup/fitness?mode=edit')} /></WalkthroughTarget></SettingsCard></Section>
     <Section title="HEALTH HISTORY"><SamsungHealthConnection /></Section>
     <Section title="DATA MANAGEMENT"><SettingsCard><Row icon="document-outline" title="Health vitals PDF" subtitle={exporting === 'health' ? 'Generating organized report…' : 'Export a receipt-style table of synchronized readings'} onPress={exporting ? undefined : () => void exportHealth()} /><Divider color={theme.border} /><Row icon="receipt-outline" title="Medication schedule PDF" subtitle={exporting === 'medications' ? 'Generating organized report…' : 'Export medications as a caregiver-ready table'} onPress={exporting ? undefined : () => void exportMedications()} /></SettingsCard></Section>
     <Section title="APP PERMISSIONS"><SettingsCard><Row icon="notifications-outline" title="Care notifications" subtitle={notificationsEnabled === null ? 'Checking phone permission' : notificationsEnabled ? 'App notifications allowed; tap to manage' : 'Allow appointment, medication and health alerts'} color={notificationsEnabled ? palette.accentDark : palette.warning} onPress={permissionBusy ? undefined : () => void configureNotifications()} trailing={permissionBusy === 'notifications' ? 'Opening...' : notificationsEnabled === null ? 'Checking' : notificationsEnabled ? 'On' : 'Enable'} /><Divider color={theme.border} /><Row icon="location-outline" title="Phone location" subtitle={locationPermission === null ? 'Checking phone permission' : locationEnabled ? 'Saved after manual sync; tap to manage' : locationPermission.granted ? 'Phone access allowed; enable sync location' : 'Allow phone location for manual syncs'} color={locationEnabled ? palette.accentDark : palette.warning} onPress={permissionBusy ? undefined : () => void configureLocation()} trailing={permissionBusy === 'location' ? 'Opening...' : locationPermission === null ? 'Checking' : locationEnabled ? 'On' : locationPermission?.canAskAgain === false ? 'Settings' : 'Enable'} /></SettingsCard></Section>

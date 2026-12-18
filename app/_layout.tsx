@@ -2,7 +2,7 @@ import {WalkthroughProvider} from '@/src/providers/WalkthroughProvider';
 import {AppWalkthrough} from '@/src/components/AppWalkthrough';
 import {CareScheduleObserver} from '@/src/components/CareScheduleObserver';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import {Stack,router,type Href} from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -14,14 +14,22 @@ import {CareNotificationObserver} from '@/src/components/CareNotificationObserve
 import { appFontAssets } from '@/src/theme/typography';
 import { WatchCareObserver } from '@/src/components/WatchCareObserver';
 import { SamsungHealthProvider } from '@/src/providers/SamsungHealthProvider';
+import {PatientProvider,usePatientRoster} from '@/src/providers/PatientProvider';
+import {useEffect,type PropsWithChildren} from 'react';
+
+function PatientViews({children}:PropsWithChildren){
+  const roster=usePatientRoster();
+  useEffect(()=>{if(roster?.navigation)router.replace(roster.navigation.href as Href);},[roster?.navigation]);
+  return <>{children}</>;
+}
 
 function AppNavigator({ isDark }: { isDark: boolean }) {
   const { session } = useAuth();
   return (
-    <HealthDataProvider key={session?.user.id ?? 'signed-out'}>
-      <SamsungHealthProvider><WalkthroughProvider>
+    <PatientProvider key={session?.user.id??'signed-out'}><HealthDataProvider>
       <CareNotificationObserver /><CareScheduleObserver />
       <WatchCareObserver />
+      <PatientViews><SamsungHealthProvider><WalkthroughProvider>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
         <Stack.Screen name="index" />
@@ -40,8 +48,8 @@ function AppNavigator({ isDark }: { isDark: boolean }) {
         <Stack.Screen name="(tabs)" />
       </Stack>
       <AppWalkthrough/>
-      </WalkthroughProvider></SamsungHealthProvider>
-    </HealthDataProvider>
+      </WalkthroughProvider></SamsungHealthProvider></PatientViews>
+    </HealthDataProvider></PatientProvider>
   );
 }
 

@@ -2,7 +2,7 @@
   "expo": {
     "name": "ElderCareAI",
     "slug": "eldercare-ai",
-    "version": "1.4.1",
+    "version": "1.4.5",
     "orientation": "portrait",
     "scheme": "eldercareai",
     "icon": "./assets/images/eldercare-logo.png",
@@ -13,6 +13,7 @@
       "bundleIdentifier": "com.eldercareai.mobile"
     },
     "android": {
+      "versionCode": 5,
       "package": "com.eldercareai.mobile",
       "softwareKeyboardLayoutMode": "resize",
       "permissions": [

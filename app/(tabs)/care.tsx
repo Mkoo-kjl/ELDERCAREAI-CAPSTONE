@@ -1,3 +1,4 @@
+import {withPatientScope} from '@/src/components/PatientScreen';
 import {WalkthroughScrollView,useWalkthroughAnchor} from '@/src/providers/WalkthroughProvider';
 import {careFileUrl} from '@/src/lib/care-files';
 import {PrescriptionReview} from '@/src/components/PrescriptionReview';
@@ -61,7 +62,8 @@ const tabs: Tab[] = ['Medications', 'Appointments', 'Notes', 'Schedule'];
 const frequencies = ['Daily', 'Twice daily', 'Weekly', 'As needed'];
 const colorTags = [palette.primary, palette.accent, palette.warning, palette.error, palette.purple, palette.pink];
 
-export default function CareScreen() {
+export default withPatientScope(CareScreen);
+function CareScreen() {
   const appointmentAnchor=useWalkthroughAnchor('care-appointments');
   const params = useLocalSearchParams<{ tab?: string; metric?:string }>();
   const insets = useSafeAreaInsets();
@@ -251,7 +253,7 @@ export default function CareScreen() {
   });
 
   return <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top }]}>
-    <View style={styles.header}><Text style={[styles.title, { color: theme.text }]}>Care plan</Text><Text style={[styles.subtitle, { color: theme.subtitle }]}>Medication, appointments and notes</Text></View>
+    <View style={styles.header}><Text style={[styles.title, { color: theme.text }]}>Care plan</Text><Text style={[styles.subtitle, { color: theme.subtitle }]}>Medication, appointments and notes</Text>{elderly?<Text style={[styles.subtitle,{color:palette.primaryDark}]}>Patient: {elderly.full_name}</Text>:null}</View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.tabScroller,{backgroundColor:theme.cardElevated}]} contentContainerStyle={styles.tabs}>{tabs.map((item) => <Pressable key={item} accessibilityRole="tab" accessibilityState={{selected:tab===item}} onPress={() => setTab(item)} style={[styles.tab, tab === item && styles.activeTab]}><Text numberOfLines={1} style={[styles.tabText, { color: tab === item ? palette.text : theme.subtitle }]}>{item}</Text></Pressable>)}</ScrollView>
     <WalkthroughScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load()} colors={[palette.primary]} />} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 110 }]}>
       {tab==='Medications'?<><PrescriptionEntryCard onPress={()=>setImportOpen(true)}/>{params.metric?<Text style={{color:theme.subtitle,marginBottom:12}}>Prescriptions linked by the caregiver to this vital. Follow the existing instructions; do not take an extra dose because of an alert.</Text>:null}{params.metric?<Pressable onPress={()=>router.replace('/care?tab=Medications')} style={{minHeight:44,justifyContent:'center',marginBottom:10}}><Text style={{color:palette.primaryDark}}>View all medications</Text></Pressable>:null}</>:null}

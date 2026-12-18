@@ -9,8 +9,8 @@ android {
         applicationId = "com.eldercareai.watch"
         minSdk = 30
         targetSdk = 36
-        versionCode = 12
-        versionName = "1.4.5"
+        versionCode = 13
+        versionName = "1.4.6"
         // Public project URL, never a service-role key or device credential.
         buildConfigField("String", "SUPABASE_URL", "\"https://iuhulbsgsmpezpmegeis.supabase.co\"")
     }

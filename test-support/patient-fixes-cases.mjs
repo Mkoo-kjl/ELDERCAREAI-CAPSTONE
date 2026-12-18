@@ -31,6 +31,8 @@ export async function testPatientFixes(db,{caregiver,other,patient,otherPatient}
   await asUser(caregiver,()=>db.query('select register_care_push($1,$2)',[token,'Asia/Manila']));assert.equal((await db.query('select count(*)::int n from care_push_jobs where token=$1',[token])).rows[0].n,jobCount);
   console.log('PASS durable foreground receipt ownership, duplicate suppression and no requeued history on relogin');
   const device=(await db.query('select device_id from wearable_live_state where elderly_id=$1',[patient])).rows[0].device_id;
+  // Isolate route timestamps from earlier fixtures using the same test device.
+  await db.query('delete from watch_location_points where device_id=$1',[device]);
   await db.query('update wearable_live_state set monitoring=true,status_at=now() where elderly_id=$1',[patient]);
   await asUser(caregiver,()=>db.query('select save_patient_safe_zone($1,$2,10,123,20,true)',[patient,'Stable home']));
   const t=Date.now(),fix=async(seconds,distance,accuracy=5,source='fused')=>db.query('insert into watch_location_points(elderly_id,device_id,latitude,longitude,accuracy_m,location_source,measured_at) values($1,$2,$3,123,$4,$5,$6)',[patient,device,10+distance/111195,accuracy,source,new Date(t+seconds*1000).toISOString()]);

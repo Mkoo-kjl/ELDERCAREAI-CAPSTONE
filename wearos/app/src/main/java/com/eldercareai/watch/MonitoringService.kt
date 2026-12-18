@@ -40,7 +40,26 @@ class MonitoringService : Service(), SensorEventListener {
     private var wakeRenewedAt = 0L
     private var careTick = 0
     private var fallback = false
+    private var fallbackStartedAt = 0L
+    private var lastFallbackReceivedAt = 0L
     private var opticalPaused = false
+    // Sensor recovery must keep running even while HTTP requests wait or time out.
+    private val sensorTick = object : Runnable {
+        override fun run() {
+            if (!running) return
+            try {
+                if (!opticalPaused) {
+                    samsung.flush()
+                    if (fallback && HeartStreamPolicy.recoveryNeeded(SystemClock.elapsedRealtime(), fallbackStartedAt, lastFallbackReceivedAt)) {
+                        stopFallback()
+                        startFallback()
+                        status("heart_rate_bpm", "Restarting a silent heart sensor. Keep the watch on your wrist.")
+                    }
+                }
+            } catch (e: Exception) { status("heart_rate_bpm", "Heart sensor retry: ${e.message}") }
+            if (running) handler.postDelayed(this, 2_000)
+        }
+    }
     private var deviceId = ""
     private var connectivity: ConnectivityManager? = null
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
@@ -64,8 +83,8 @@ class MonitoringService : Service(), SensorEventListener {
                 .putLong("gps_at", point.time).putString("location_source", source).apply()
         }, { message -> store.prefs.edit().putString("gps_status", message.take(240)).apply() })
         samsung = SamsungSensors(this, { metric, value, measured ->
-            if (metric == "heart_rate_bpm" && fallback) stopFallback()
-            sample(metric, value, measured)
+            val saved = sample(metric, value, measured)
+            if (saved && metric == "heart_rate_bpm" && fallback && HeartStreamPolicy.isFresh(measured, System.currentTimeMillis())) stopFallback()
         }, { metric, message ->
             status(metric, message)
         }, { if (running && !opticalPaused) startFallback() })
@@ -103,10 +122,13 @@ class MonitoringService : Service(), SensorEventListener {
             deviceId = store.prefs.getString("device_id", null) ?: throw IllegalStateException("Pair this watch again.")
             running = true; isMonitoring = true
             internet.start()
-            store.prefs.edit().putBoolean("running", true).putString("upload_status", "Starting sensors…").apply()
+            store.prefs.edit().putBoolean("running", true).putLong("monitoring_started_at", System.currentTimeMillis())
+                .putString("upload_status", "Starting sensors…").apply()
             status("sleep_hours", "Sleep is not exposed by the live sensor SDK.")
             status("spo2_percent", "Tap Measure blood oxygen on the watch for a spot reading.")
             startFallback(); samsung.start()
+            handler.removeCallbacks(sensorTick)
+            handler.post(sensorTick)
             if (checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED) {
                 val stepSensor = sensors.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
                 if (stepSensor != null && sensors.registerListener(this, stepSensor, SensorManager.SENSOR_DELAY_NORMAL))
@@ -125,7 +147,6 @@ class MonitoringService : Service(), SensorEventListener {
                         wakeLock?.acquire(60 * 60 * 1000L); wakeRenewedAt = SystemClock.elapsedRealtime()
                     }
                     if (running) {
-                        handler.post { if (running && !opticalPaused) samsung.flush() }
                         upload()
                         if (careTick++ % 7 == 0) CareBridge.refresh(this)
                     }
@@ -140,6 +161,8 @@ class MonitoringService : Service(), SensorEventListener {
         if (fallback || opticalPaused || !running) return
         val heart = sensors.getDefaultSensor(Sensor.TYPE_HEART_RATE, true) ?: sensors.getDefaultSensor(Sensor.TYPE_HEART_RATE)
         fallback = heart != null && sensors.registerListener(this, heart, 1_000_000, 0)
+        fallbackStartedAt = SystemClock.elapsedRealtime()
+        lastFallbackReceivedAt = 0L
         status("heart_rate_bpm", if (fallback) "Waiting for a valid wrist measurement." else "Heart-rate sensor unavailable or permission denied.")
     }
     private fun stopFallback() {
@@ -153,7 +176,8 @@ class MonitoringService : Service(), SensorEventListener {
         try {
             queue.add(deviceId, metric, value, measured)
             val prefs = store.prefs
-            if (measured > prefs.getLong("at_$metric", 0)) {
+            val storedAt = prefs.getLong("at_$metric", 0)
+            if (HeartStreamPolicy.shouldUpdateDisplay(storedAt, measured, System.currentTimeMillis())) {
                 prefs.edit().putString("value_$metric", value.toString()).putLong("at_$metric", measured).apply()
                 status(metric, when (metric) {
                     "hrv_rmssd_ms" -> "RMSSD estimated from valid beat intervals over 30–60 seconds; not a stress score."
@@ -174,6 +198,7 @@ class MonitoringService : Service(), SensorEventListener {
         if (!value.isFinite()) return
         if (event.sensor.type == Sensor.TYPE_HEART_RATE && fallback && !opticalPaused) {
             if (event.accuracy <= SensorManager.SENSOR_STATUS_UNRELIABLE || value <= 0 || value > 350) return
+            if (HeartStreamPolicy.isFresh(measured, System.currentTimeMillis())) lastFallbackReceivedAt = SystemClock.elapsedRealtime()
             samsung.noteValidHeartContact(measured)
             sample("heart_rate_bpm", value.toDouble(), measured)
         } else if (event.sensor.type == Sensor.TYPE_STEP_COUNTER) {
@@ -224,7 +249,7 @@ class MonitoringService : Service(), SensorEventListener {
             return false
         }
     }
-    private fun stopCollectors() { samsung.stop(); sensors.unregisterListener(this); location.stop(); fallback = false }
+    private fun stopCollectors() { handler.removeCallbacks(sensorTick); samsung.stop(); sensors.unregisterListener(this); location.stop(); fallback = false }
     override fun onDestroy() {
         running = false; isMonitoring = false
         if (::store.isInitialized) store.prefs.edit().putBoolean("running", false).apply()

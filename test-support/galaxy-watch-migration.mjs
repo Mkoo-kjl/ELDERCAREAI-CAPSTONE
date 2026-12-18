@@ -1,5 +1,9 @@
 import {testDailySteps} from './daily-steps-cases.mjs';
 import {testFastSafeZoneEstimates} from './fast-safe-zone-estimates.mjs';
+import {testMultiplePatients} from './multiple-patients-db.mjs';
+import {testPatientLocationAlerts} from './patient-location-alerts.mjs';
+import {testImmediateSafeZoneAlerts} from './immediate-safe-zone-alerts.mjs';
+import {testImmediateSafeZoneReturn} from './immediate-safe-zone-return.mjs';
 import {testPatientFixes} from './patient-fixes-cases.mjs';
 import {testAllLocationSafeZones} from './safe-zone-all-sources.mjs';
 import {testCareUsability} from './care-usability-cases.mjs';
@@ -357,4 +361,8 @@ try {
   await testDailySteps(db,{caregiver,other});
   await testPatientFixes(db,{caregiver,other,patient,otherPatient});
   await testFastSafeZoneEstimates(db,{caregiver,patient});
+  await testMultiplePatients(db,{caregiver,other,patient});
+  await testPatientLocationAlerts(db,{caregiver,patient});
+  await testImmediateSafeZoneAlerts(db,{caregiver,patient});
+  await testImmediateSafeZoneReturn(db,{caregiver,patient});
 } catch(error) { console.error('FAIL',error.stack??error.message,error.where??'',error.position??'',error.internalPosition??'',error.internalQuery??''); process.exitCode=1; } finally { await db.close(); }

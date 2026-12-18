@@ -1,0 +1,26 @@
+ElderCareAI concept explainer / Team SPARTAN
+90 seconds · 1920 x 1080 · English narration · 30 fps
+
+App screenshots: supplied project manuscript; reproduced from local project assets.
+Narration: Microsoft Zira Desktop, synthesized English voice.
+Music: original synthesized ambient accompaniment generated for this edit.
+
+Real-person footage is illustrative stock footage, not a recording of the team, study respondents, facilities or an ElderCareAI clinical trial. No endorsement is implied.
+
+Care — Kampus Production
+https://www.pexels.com/video/a-aide-holding-hand-with-elderly-patient-7522354/
+License: https://www.pexels.com/license/
+
+Watch — Mikhail Nilov
+https://www.pexels.com/video/elderly-woman-looking-at-her-wrist-watch-7531390/
+License: https://www.pexels.com/license/
+
+Walk — Pixabay
+https://www.pexels.com/video/old-man-walking-855482/
+License: https://www.pexels.com/license/
+
+Together — SHVETS production
+https://www.pexels.com/video/elderly-couple-walking-at-the-park-8970852/
+License: https://www.pexels.com/license/
+
+Content basis: docs/ELDERCAREAI_SYSTEM_GUIDE_FOR_DEFENSE.md. The video makes no claim of clinical validation or guaranteed emergency response.

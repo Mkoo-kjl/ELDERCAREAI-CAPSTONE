@@ -1,3 +1,4 @@
+import {withPatientScope} from '@/src/components/PatientScreen';
 import {HealthAnalytics,PreventiveInsights} from '@/src/components/HealthAnalytics';
 import {VitalStatusBadge} from '@/src/components/VitalStatusBadge';
 import {vitalStatus} from '@/src/lib/vital-status';
@@ -22,17 +23,18 @@ import { fontFamily, typeScale } from '@/src/theme/typography';
 type TabName = 'Vitals' | 'AI Insights' | 'Analytics' | 'Predictions' | 'Anomalies';
 const tabs: TabName[] = ['Vitals', 'Analytics', 'AI Insights', 'Predictions', 'Anomalies'];
 
-export default function HealthScreen() {
+export default withPatientScope(HealthScreen);
+function HealthScreen() {
   useMinuteClock();
   const insets = useSafeAreaInsets();
   const theme = getTheme(useColorScheme() === 'dark');
-  const { vital, history, sleepSessions, refreshing, refresh, galaxyWatch } = useHealthData();
+  const { elderly,vital, history, sleepSessions, refreshing, refresh, galaxyWatch } = useHealthData();
   const [tab, setTab] = useState<TabName>('Vitals');
   const [selectedMetric, setSelectedMetric] = useState<VitalMetricKey | null>(null);
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top }]}>
-      <View style={styles.header}><Text style={[styles.title, { color: theme.text }]}>Health</Text><Text style={[styles.subtitle, { color: theme.subtitle }]}>Galaxy Watch readings and trends</Text></View>
+      <View style={styles.header}><Text style={[styles.title, { color: theme.text }]}>Health</Text><Text style={[styles.subtitle, { color: theme.subtitle }]}>Galaxy Watch readings and trends</Text>{elderly?<Text style={[styles.subtitle,{color:palette.primaryDark}]}>Patient: {elderly.full_name}</Text>:null}</View>
       <View style={{ height: 46 }}><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>{tabs.map((item) => <Pressable key={item} onPress={() => setTab(item)} style={[styles.tab, { backgroundColor: tab === item ? palette.aquaSurface : theme.cardElevated, borderColor: tab === item ? palette.aquaSurface : theme.border }]}><Text style={[styles.tabText, { color: tab === item ? palette.text : theme.subtitle }]}>{item}</Text></Pressable>)}</ScrollView></View>
       <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh(true)} colors={[palette.primary]} />} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 90 }]}>
         {tab === 'Vitals' ? <Vitals vital={vital} onSelect={setSelectedMetric} /> : null}
